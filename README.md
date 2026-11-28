@@ -50,6 +50,14 @@ La app queda en `https://meal-plan-tracker.salaesp.workers.dev`.
    - **Desde la compu:** `pnpm run deploy` (con `run`: `pnpm deploy` es otro comando).
 5. Abrir la URL en Chrome de Android → menú → **Instalar app**.
 
+## Actualizaciones
+
+Cada build publica `/version.json` (commit + fecha) y lleva esa misma versión adentro. La app
+instalada busca un service worker nuevo al abrir, al volver a primer plano y cada hora; si el
+servidor tiene otra versión y el service worker no la trajo, muestra "Hay una versión nueva" con
+un botón que borra la caché y recarga (los datos no se tocan). En Ajustes se ve la versión y se
+puede buscar a mano (`src/update.ts`).
+
 ## Seguridad
 
 - Todo `/api/*` exige sesión salvo `/api/auth/*` (`worker/index.ts`).

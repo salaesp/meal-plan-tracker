@@ -69,6 +69,7 @@ const PATHS = {
   ),
   download: <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 19.5h14" />,
   upload: <path d="M12 14.5v-11M7.5 8l4.5-4.5L16.5 8M5 19.5h14" />,
+  refresh: <path d="M19.5 12a7.5 7.5 0 11-2.2-5.3M19.5 4v4.5H15" />,
   logout: <path d="M14 4.5H6.5v15H14M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5" />,
 } satisfies Record<string, ReactNode>
 

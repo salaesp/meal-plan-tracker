@@ -5,6 +5,16 @@ import { useCloseOnBack } from '../components/common'
 import { Icon } from '../components/icons'
 import type { AppData } from '../domain/types'
 import { parseData } from '../store/storage'
+import { APP_BUILT_AT, APP_VERSION, checkForUpdates, forceUpdate, useUpdateStatus, type UpdateStatus } from '../update'
+
+const UPDATE_MESSAGES: Partial<Record<UpdateStatus, string>> = {
+  checking: 'Buscando…',
+  updating: 'Actualizando, la app se va a recargar…',
+  current: 'Tenés la última versión.',
+  stale: 'Hay una versión nueva.',
+  offline: 'Sin conexión: no se pudo revisar.',
+  error: 'No se pudo revisar. Probá de nuevo en un rato.',
+}
 
 interface Props {
   account: Account
@@ -23,6 +33,7 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   const { user } = account
+  const updateStatus = useUpdateStatus()
   useCloseOnBack(onClose)
 
   useEffect(() => {
@@ -140,6 +151,31 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
         {backupMessage && (
           <p className="notice" role="status">
             {backupMessage}
+          </p>
+        )}
+
+        <h3 className="sheet-label">Aplicación</h3>
+        <ul className="settings-list">
+          <li>
+            <button
+              type="button"
+              className="settings-row"
+              disabled={updateStatus === 'checking' || updateStatus === 'updating'}
+              onClick={() => void (updateStatus === 'stale' ? forceUpdate() : checkForUpdates())}
+            >
+              <Icon name={updateStatus === 'stale' ? 'download' : 'refresh'} />
+              <span>
+                {updateStatus === 'stale' ? 'Actualizar ahora' : 'Buscar actualizaciones'}
+                <small>
+                  Versión {APP_VERSION.split('-')[0]} · {new Date(APP_BUILT_AT).toLocaleDateString('es-AR')}
+                </small>
+              </span>
+            </button>
+          </li>
+        </ul>
+        {UPDATE_MESSAGES[updateStatus] && (
+          <p className="hint" role="status">
+            {UPDATE_MESSAGES[updateStatus]}
           </p>
         )}
 
