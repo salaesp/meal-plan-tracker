@@ -43,6 +43,12 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
 }
 
+/** Código y motivo de un error de la API, para poder diagnosticarlo. */
+async function serverError(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: unknown } | null
+  return typeof body?.error === 'string' ? `${response.status}: ${body.error}` : `error ${response.status}`
+}
+
 /** Activa o actualiza los recordatorios. Devuelve un mensaje de error, o `null`. */
 export async function enableReminders(prefs: ReminderPrefs): Promise<string | null> {
   const permission = await Notification.requestPermission()
@@ -73,7 +79,8 @@ export async function enableReminders(prefs: ReminderPrefs): Promise<string | nu
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ subscription: subscription.toJSON(), ...prefs, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   }).catch(() => null)
-  if (!response?.ok) return 'No se pudieron guardar los recordatorios. Probá de nuevo.'
+  if (!response) return 'No hay conexión. Probá de nuevo.'
+  if (!response.ok) return `No se pudieron guardar los recordatorios (${await serverError(response)}).`
   writePrefs(prefs)
   return null
 }

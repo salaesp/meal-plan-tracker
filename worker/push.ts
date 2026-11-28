@@ -81,12 +81,33 @@ export async function handleSubscribe(request: Request, env: PushEnv, userId: st
   ) {
     return jsonError(400, 'Datos inválidos.')
   }
-  const count = (await env.DB.prepare('select count(*) as total from push_subscription where user_id = ? and endpoint != ?')
+  try {
+    return await saveSubscription(env.DB, userId, { endpoint, p256dh, auth, timeZone, mode: mode as ReminderMode, dayEnd })
+  } catch (error) {
+    // Lo más común: falta aplicar la migración 0003_push (`pnpm db:remote`).
+    console.error('push', error instanceof Error ? error.message : error)
+    const missing = error instanceof Error && /no such table/i.test(error.message)
+    return jsonError(500, missing ? 'Falta aplicar la migración de recordatorios en la base.' : 'No se pudo guardar en la base.')
+  }
+}
+
+interface NewSubscription {
+  endpoint: string
+  p256dh: string
+  auth: string
+  timeZone: string
+  mode: ReminderMode
+  dayEnd: string
+}
+
+async function saveSubscription(db: D1, userId: string, sub: NewSubscription): Promise<Response> {
+  const { endpoint, p256dh, auth, timeZone, mode, dayEnd } = sub
+  const count = (await db.prepare('select count(*) as total from push_subscription where user_id = ? and endpoint != ?')
     .bind(userId, endpoint)
     .first()) as { total: number } | null
   if ((count?.total ?? 0) >= MAX_SUBSCRIPTIONS) return jsonError(409, 'Hay demasiados dispositivos con recordatorios.')
   // Si el dispositivo estaba con otra cuenta, pasa a esta.
-  await env.DB.prepare(
+  await db.prepare(
     'insert into push_subscription (endpoint, user_id, p256dh, auth, time_zone, mode, day_end, created_at) values (?, ?, ?, ?, ?, ?, ?, ?) ' +
       'on conflict(endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, ' +
       'time_zone = excluded.time_zone, mode = excluded.mode, day_end = excluded.day_end',

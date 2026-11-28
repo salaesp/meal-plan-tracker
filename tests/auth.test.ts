@@ -307,6 +307,25 @@ describe('recordatorios', () => {
     expect(parseData(read.data)?.days['2026-03-02']?.items.almuerzo?.status).toBe('partial')
   })
 
+  it('si falta la migración lo dice en vez de un error genérico', async () => {
+    const { headers } = await login('push5@example.com')
+    const broken: Env = {
+      ...env,
+      DB: new Proxy(env.DB!, {
+        get: (target, key) =>
+          key === 'prepare'
+            ? (query: string) => {
+                if (query.includes('push_subscription')) throw new Error('D1_ERROR: no such table: push_subscription: SQLITE_ERROR')
+                return target.prepare(query)
+              }
+            : Reflect.get(target, key, target),
+      }),
+    }
+    const response = await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://fcm.googleapis.com/fcm/send/m'), ...prefs }, broken)
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Falta aplicar la migración de recordatorios en la base.' })
+  })
+
   it('al apagar se borra la suscripción del dispositivo', async () => {
     const { headers } = await login('push4@example.com')
     const endpoint = 'https://fcm.googleapis.com/fcm/send/off'
