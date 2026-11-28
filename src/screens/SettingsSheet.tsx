@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../auth/AuthGate'
 import { Avatar } from '../components/Avatar'
 import { useCloseOnBack } from '../components/common'
+import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
 import type { AppData } from '../domain/types'
 import { parseData } from '../store/storage'
@@ -15,7 +16,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Ajustes de la cuenta: quién entró, backup y cerrar sesión. Se abre desde el avatar. */
+/** Ajustes de la cuenta: quién entró, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
 export function SettingsSheet({ account, data, replace, today, onClose }: Props) {
   const [backupMessage, setBackupMessage] = useState('')
   const [accountError, setAccountError] = useState('')
@@ -142,6 +143,8 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
             {backupMessage}
           </p>
         )}
+
+        {user && <RemindersSettings />}
 
         {user && (
           <>

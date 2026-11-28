@@ -50,6 +50,28 @@ La app queda en `https://meal-plan-tracker.salaesp.workers.dev`.
    - **Desde la compu:** `pnpm run deploy` (con `run`: `pnpm deploy` es otro comando).
 5. Abrir la URL en Chrome de Android → menú → **Instalar app**.
 
+## Recordatorios
+
+Notificaciones Web Push, opcionales y por dispositivo (Ajustes → Recordatorios). Solo avisan lo que
+quedó sin marcar:
+
+- **Mínimo:** cierre del día (hora a elección, 22:30 por defecto) si falta alguna comida, el agua o
+  los suplementos.
+- **Normal:** además, 1 h después de cada comida principal sin marcar (como mucho 2 por día; la que
+  cae cerca del cierre queda para ese aviso). Se marca desde la notificación ("Según el plan" o "Más
+  o menos"); tocarla abre la comida.
+- Nada antes de las 8, una sola notificación a la vez (la nueva reemplaza a la anterior) y, si no
+  se registró nada en 3 días, deja de avisar hasta que se vuelva a usar.
+
+La tarea programada del Worker corre cada 30 minutos entre las 7 y las 23:30 de Argentina
+(`triggers` en `wrangler.jsonc`, en UTC) y decide qué mandar (`src/domain/reminders.ts`). El
+servicio de push solo acepta los servicios de los navegadores conocidos. En iPhone requiere la app
+agregada a la pantalla de inicio.
+
+Para activarlos: `pnpm push:keys` y cargar `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` como secretos
+(`wrangler secret put`) o en `.dev.vars`. `VAPID_SUBJECT` es opcional (por defecto, la URL de la
+app). Si se cambian las claves, cada dispositivo tiene que volver a activarlos.
+
 ## Seguridad
 
 - Todo `/api/*` exige sesión salvo `/api/auth/*` (`worker/index.ts`).
@@ -76,6 +98,7 @@ sobre 10.000 gratis por día.
 - `src/domain/` — plan, registro diario, semana y validación (sin UI).
 - `src/data/seedPlan.ts` — plan de ejemplo genérico.
 - `src/auth/` — ingreso y estado de sesión.
-- `worker/`, `migrations/` — autenticación, API y base D1.
+- `worker/`, `migrations/` — autenticación, API, recordatorios y base D1.
+- `src/sw.ts` — service worker: offline y notificaciones.
 - `src/screens/` — Hoy, detalle, Semana, Plan y revisión.
 - `worker/parse-plan.ts` — extracción con Workers AI.

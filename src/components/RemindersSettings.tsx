@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react'
+import { DEFAULT_DAY_END, type ReminderMode } from '../domain/reminders'
+import { currentPrefs, disableReminders, enableReminders, pushSupport } from '../store/push'
+
+type Choice = ReminderMode | 'off'
+
+const CHOICES: { value: Choice; label: string; hint: string }[] = [
+  { value: 'off', label: 'Apagados', hint: 'No llega ningún aviso.' },
+  { value: 'minimo', label: 'Mínimo', hint: 'Un aviso a la noche, solo si quedó algo sin marcar.' },
+  {
+    value: 'normal',
+    label: 'Normal',
+    hint: 'Además, una hora después de cada comida si no la marcaste (como mucho 2 por día). Se marca desde la notificación.',
+  },
+]
+
+/** La tarea del servidor corre en punto y a las y media. */
+const DAY_END_OPTIONS = ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00', '23:30']
+
+const SUPPORT_MESSAGES = {
+  unsupported: 'Este navegador no puede recibir notificaciones.',
+  install: 'En iPhone, primero agregá la app a la pantalla de inicio (Compartir → Agregar a inicio).',
+  denied: 'Las notificaciones están bloqueadas. Se habilitan desde los ajustes del navegador para este sitio.',
+}
+
+/** Recordatorios de este dispositivo, dentro de Ajustes. */
+export function RemindersSettings() {
+  const [support] = useState(pushSupport)
+  const [choice, setChoice] = useState<Choice>('off')
+  const [dayEnd, setDayEnd] = useState(DEFAULT_DAY_END)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void currentPrefs().then((prefs) => {
+      if (!active || !prefs) return
+      setChoice(prefs.mode)
+      setDayEnd(prefs.dayEnd)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const save = async (nextChoice: Choice, nextDayEnd: string) => {
+    setBusy(true)
+    setMessage('')
+    const error =
+      nextChoice === 'off' ? await disableReminders() : await enableReminders({ mode: nextChoice, dayEnd: nextDayEnd })
+    setBusy(false)
+    if (error) {
+      setMessage(error)
+      return
+    }
+    setChoice(nextChoice)
+    setDayEnd(nextDayEnd)
+  }
+
+  const selected = CHOICES.find((entry) => entry.value === choice)!
+  return (
+    <>
+      <h3 className="sheet-label">Recordatorios</h3>
+      <p className="hint">Solo avisan lo que quedó sin marcar en este dispositivo. Si ya lo registraste, no llega nada.</p>
+      {support !== 'ok' ? (
+        <p className="notice">{SUPPORT_MESSAGES[support]}</p>
+      ) : (
+        <>
+          <div className="chips" role="group" aria-label="Recordatorios">
+            {CHOICES.map((entry) => (
+              <button
+                key={entry.value}
+                type="button"
+                className="chip"
+                aria-pressed={choice === entry.value}
+                disabled={busy}
+                onClick={() => choice !== entry.value && void save(entry.value, dayEnd)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+          <p className="hint reminders-hint">{selected.hint}</p>
+          {choice !== 'off' && (
+            <label className="field reminders-day-end">
+              Cierre del día
+              <select value={dayEnd} disabled={busy} onChange={(event) => void save(choice, event.target.value)}>
+                {DAY_END_OPTIONS.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {message && (
+            <p className="notice error" role="alert">
+              {message}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  )
+}

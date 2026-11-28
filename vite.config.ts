@@ -12,6 +12,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Service worker propio (src/sw.ts) para mostrar los recordatorios.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Mi plan de comidas',
@@ -27,13 +31,11 @@ export default defineConfig({
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
+      injectManifest: {
         // Incluye las fuentes para que funcionen offline.
         globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
         // El lector de PDF pesa 1,6 MB y la carga con IA ya requiere conexión.
         globIgnores: ['**/pdfjs-*.js'],
-        // /api/* siempre va a la red (Worker e ingreso con Google).
-        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],

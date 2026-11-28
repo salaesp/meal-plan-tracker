@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { authOptions, type D1 } from '../worker/auth'
 import worker, { type Env } from '../worker/index'
+import { runReminders } from '../worker/push'
 import { readCachedUser, resolveAuth } from '../src/auth/state'
 import { addSupplement, supplementsFor, toggleTrained } from '../src/domain/tracking'
 import { initialData, parseData } from '../src/store/storage'
@@ -209,5 +210,108 @@ describe('estado de sesión en la app', () => {
       image: 'https://x/a.png',
     })
     expect(readCachedUser({ getItem: () => JSON.stringify({ ...base, image: 3 }) })).toEqual(base)
+  })
+})
+
+describe('recordatorios', () => {
+  const send = (path: string, headers: Headers, method: string, body: unknown, environment: Env = env) =>
+    worker.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        method,
+        headers: new Headers([...headers, ['content-type', 'application/json']]),
+        body: JSON.stringify(body),
+      }),
+      environment,
+    )
+
+  // Claves de ejemplo de RFC 8291: el cifrado funciona aunque nadie las reciba.
+  const subscription = (endpoint: string) => ({
+    endpoint,
+    keys: {
+      p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+      auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+    },
+  })
+  const prefs = { mode: 'minimo', dayEnd: '22:30', timeZone: 'America/Argentina/Buenos_Aires' }
+
+  async function withVapid(): Promise<Env> {
+    const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
+    const raw = new Uint8Array((await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer)
+    const publicKey = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    const privateKey = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d!
+    return { ...env, VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: 'mailto:test@example.com' }
+  }
+
+  async function seed(headers: Headers) {
+    const data = initialData(undefined, '2026-03-02', { mealTimes: {}, onboardedAt: '2026-03-02' })
+    await send('/api/data', headers, 'PUT', data)
+  }
+
+  it('sin claves VAPID avisa que no está configurado', async () => {
+    const { headers } = await login('push0@example.com')
+    expect((await callApi('/api/push/key', headers, env, 'GET')).status).toBe(503)
+  })
+
+  it('rechaza suscripciones a servicios desconocidos o con datos inválidos', async () => {
+    const { headers } = await login('push1@example.com')
+    const bad = await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://evil.example/x'), ...prefs })
+    expect(bad.status).toBe(400)
+    const badMode = await send('/api/push/subscription', headers, 'PUT', {
+      subscription: subscription('https://fcm.googleapis.com/fcm/send/a1'),
+      ...prefs,
+      mode: 'siempre',
+    })
+    expect(badMode.status).toBe(400)
+  })
+
+  it('manda el cierre del día una sola vez y borra suscripciones vencidas', async () => {
+    const environment = await withVapid()
+    const { headers } = await login('push2@example.com')
+    await seed(headers)
+    const ok = await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://fcm.googleapis.com/fcm/send/ok'), ...prefs })
+    expect(ok.status).toBe(200)
+    await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://fcm.googleapis.com/fcm/send/gone'), ...prefs })
+    expect((await (await callApi('/api/push/key', headers, environment, 'GET')).json()) as object).toEqual({
+      publicKey: environment.VAPID_PUBLIC_KEY,
+    })
+
+    const calls: string[] = []
+    const fetcher = (async (url: string) => {
+      calls.push(url)
+      return new Response(null, { status: url.endsWith('/gone') ? 410 : 201 })
+    }) as unknown as typeof fetch
+    // 22:30 en Buenos Aires.
+    const at = Date.UTC(2026, 2, 3, 1, 30)
+    const mine = (url: string) => url.endsWith('/ok') || url.endsWith('/gone')
+    await runReminders(environment, at, fetcher)
+    expect(calls.filter(mine).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/gone', 'https://fcm.googleapis.com/fcm/send/ok'])
+
+    calls.length = 0
+    await runReminders(environment, at + 30 * 60_000, fetcher)
+    expect(calls.filter(mine)).toEqual([])
+    const rows = (await env.DB!.prepare('select endpoint, sent_keys from push_subscription where endpoint like ?').bind('%/ok').all()) as {
+      results: { sent_keys: string }[]
+    }
+    expect(rows.results).toEqual([{ endpoint: 'https://fcm.googleapis.com/fcm/send/ok', sent_keys: 'cierre' }])
+    const gone = await env.DB!.prepare('select 1 from push_subscription where endpoint like ?').bind('%/gone').first()
+    expect(gone).toBeNull()
+  })
+
+  it('marca una comida desde la notificación y no toca la de otra persona', async () => {
+    const { headers } = await login('push3@example.com')
+    await seed(headers)
+    expect((await send('/api/push/mark', headers, 'POST', { date: '2026-03-02', mealId: 'almuerzo', status: 'partial' })).status).toBe(200)
+    expect((await send('/api/push/mark', headers, 'POST', { date: '2026-03-02', mealId: 'inventada', status: 'done' })).status).toBe(400)
+    expect((await send('/api/push/mark', headers, 'POST', { date: '2026-03-02', mealId: 'cena', status: 'borrar' })).status).toBe(400)
+    const read = (await (await callApi('/api/data', headers, env, 'GET')).json()) as { data: string }
+    expect(parseData(read.data)?.days['2026-03-02']?.items.almuerzo?.status).toBe('partial')
+  })
+
+  it('al apagar se borra la suscripción del dispositivo', async () => {
+    const { headers } = await login('push4@example.com')
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/off'
+    await send('/api/push/subscription', headers, 'PUT', { subscription: subscription(endpoint), ...prefs })
+    expect((await send('/api/push/subscription', headers, 'DELETE', { endpoint })).status).toBe(200)
+    expect(await env.DB!.prepare('select 1 from push_subscription where endpoint = ?').bind(endpoint).first()).toBeNull()
   })
 })

@@ -14,5 +14,6 @@
     "skipLibCheck": true,
     "types": ["vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "worker", "tests"]
+  "include": ["src", "worker", "tests"],
+  "exclude": ["src/sw.ts"]
 }

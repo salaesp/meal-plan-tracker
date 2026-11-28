@@ -8,8 +8,9 @@
 import { ConfigError, createAuth, jsonError, type AuthEnv } from './auth'
 import { handleGetData, handlePutData } from './data'
 import { handleParsePlan, type Ai } from './parse-plan'
+import { handleMark, handlePushKey, handleSubscribe, handleUnsubscribe, runReminders, type PushEnv } from './push'
 
-export interface Env extends AuthEnv {
+export interface Env extends AuthEnv, PushEnv {
   AI?: Ai
   ASSETS?: { fetch(request: Request): Promise<Response> }
 }
@@ -22,6 +23,9 @@ const routes: Record<string, Partial<Record<string, Route>>> = {
     GET: (_request, env, userId) => handleGetData(env.DB, userId),
     PUT: (request, env, userId) => handlePutData(request, env.DB, userId),
   },
+  '/api/push/key': { GET: async (_request, env) => handlePushKey(env) },
+  '/api/push/subscription': { PUT: handleSubscribe, DELETE: handleUnsubscribe },
+  '/api/push/mark': { POST: handleMark },
 }
 
 async function handleApi(request: Request, env: Env, path: string): Promise<Response> {
@@ -50,5 +54,10 @@ export default {
     const path = new URL(request.url).pathname
     if (path.startsWith('/api/')) return handleApi(request, env, path)
     return env.ASSETS ? env.ASSETS.fetch(request) : jsonError(404, 'No existe.')
+  },
+
+  /** Recordatorios, cada 30 minutos (`triggers` en wrangler.jsonc). */
+  async scheduled(_controller: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(runReminders(env))
   },
 }

@@ -6,3 +6,6 @@ BETTER_AUTH_URL=http://localhost:5173
 # URI de redirección autorizada: http://localhost:5173/api/auth/callback/google
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Recordatorios (opcional): pnpm push:keys
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=

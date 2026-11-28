@@ -1,0 +1,103 @@
+/**
+ * Recordatorios en este dispositivo: permiso, suscripción a Web Push y
+ * preferencias. El servidor guarda la suscripción; acá se recuerdan las
+ * preferencias solo para mostrarlas en Ajustes.
+ */
+import { DEFAULT_DAY_END, REMINDER_MODES, type ReminderPrefs } from '../domain/reminders'
+
+const PREFS_KEY = 'meal-plan:reminders'
+
+export type PushSupport = 'ok' | 'unsupported' | 'install' | 'denied'
+
+/** Si este navegador puede recibir recordatorios, o qué falta. */
+export function pushSupport(): PushSupport {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    // En iPhone solo funciona con la app agregada a la pantalla de inicio.
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    return ios && !window.matchMedia('(display-mode: standalone)').matches ? 'install' : 'unsupported'
+  }
+  return Notification.permission === 'denied' ? 'denied' : 'ok'
+}
+
+export function readPrefs(): ReminderPrefs | null {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<ReminderPrefs> | null
+    if (!parsed || !REMINDER_MODES.includes(parsed.mode!)) return null
+    return { mode: parsed.mode!, dayEnd: typeof parsed.dayEnd === 'string' ? parsed.dayEnd : DEFAULT_DAY_END }
+  } catch {
+    return null
+  }
+}
+
+function writePrefs(prefs: ReminderPrefs | null) {
+  try {
+    if (prefs) window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
+    else window.localStorage.removeItem(PREFS_KEY)
+  } catch {
+    // Sin almacenamiento solo se pierde lo que muestra Ajustes.
+  }
+}
+
+function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
+  const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(base64url.length / 4) * 4, '=')
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+}
+
+/** Activa o actualiza los recordatorios. Devuelve un mensaje de error, o `null`. */
+export async function enableReminders(prefs: ReminderPrefs): Promise<string | null> {
+  const permission = await Notification.requestPermission()
+  if (permission !== 'granted') return 'Sin permiso para notificaciones. Se puede dar desde los ajustes del navegador.'
+
+  const keyResponse = await fetch('/api/push/key').catch(() => null)
+  if (!keyResponse?.ok) {
+    return keyResponse?.status === 503 ? 'Los recordatorios todavía no están configurados en el servidor.' : 'No hay conexión.'
+  }
+  const { publicKey } = (await keyResponse.json()) as { publicKey: string }
+
+  const registration = await navigator.serviceWorker.ready
+  let subscription = await registration.pushManager.getSubscription()
+  // Si cambió la clave del servidor, la suscripción vieja ya no sirve.
+  const current = subscription?.options.applicationServerKey
+  if (subscription && current && new Uint8Array(current).join() !== keyBytes(publicKey).join()) {
+    await subscription.unsubscribe()
+    subscription = null
+  }
+  try {
+    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
+  } catch {
+    return 'Este navegador no dejó activar las notificaciones.'
+  }
+
+  const response = await fetch('/api/push/subscription', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ subscription: subscription.toJSON(), ...prefs, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+  }).catch(() => null)
+  if (!response?.ok) return 'No se pudieron guardar los recordatorios. Probá de nuevo.'
+  writePrefs(prefs)
+  return null
+}
+
+export async function disableReminders(): Promise<string | null> {
+  const registration = await navigator.serviceWorker.ready
+  const subscription = await registration.pushManager.getSubscription()
+  if (subscription) {
+    const response = await fetch('/api/push/subscription', {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: subscription.endpoint }),
+    }).catch(() => null)
+    if (!response?.ok) return 'No hay conexión. Probá de nuevo.'
+    await subscription.unsubscribe()
+  }
+  writePrefs(null)
+  return null
+}
+
+/** Preferencias guardadas, solo si el dispositivo sigue suscripto. */
+export async function currentPrefs(): Promise<ReminderPrefs | null> {
+  if (pushSupport() !== 'ok') return null
+  const registration = await navigator.serviceWorker.getRegistration()
+  const subscription = await registration?.pushManager.getSubscription()
+  return subscription && Notification.permission === 'granted' ? readPrefs() : null
+}

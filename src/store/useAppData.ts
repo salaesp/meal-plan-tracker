@@ -94,10 +94,16 @@ export function useAppData(userId: string | null, sync: boolean) {
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') run()
     }, REFRESH_MS)
+    // Una comida marcada desde una notificación.
+    const onWorkerMessage = (event: MessageEvent) => {
+      if ((event.data as { type?: string } | null)?.type === 'data-changed') run()
+    }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', run)
     window.addEventListener('online', run)
+    navigator.serviceWorker?.addEventListener('message', onWorkerMessage)
     return () => {
+      navigator.serviceWorker?.removeEventListener('message', onWorkerMessage)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', run)

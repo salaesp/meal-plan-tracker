@@ -12,6 +12,10 @@
     "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true },
+  "triggers": {
+    // Recordatorios: cada 30 minutos. En UTC; equivale a 7:00–23:30 en Argentina (UTC-3).
+    "crons": ["0,30 0-2,10-23 * * *"]
+  },
   "vars": {
     // Pública. En local la pisa .dev.vars.
     "BETTER_AUTH_URL": "https://meal-plan-tracker.salaesp.workers.dev"

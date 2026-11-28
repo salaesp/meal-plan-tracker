@@ -9,12 +9,13 @@
     "dev:api": "pnpm db:local && vite build && wrangler dev --port 8788",
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.sw.json",
     "test": "vitest run",
     "build": "vite build",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "deploy": "pnpm check && pnpm run deploy:ci",
-    "deploy:ci": "pnpm db:remote && wrangler deploy"
+    "deploy:ci": "pnpm db:remote && wrangler deploy",
+    "push:keys": "node scripts/vapid-keys.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
@@ -33,6 +34,9 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-build": "^7.4.1",
+    "workbox-core": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-routing": "7.4.1",
     "workbox-window": "^7.4.1",
     "wrangler": "^4.168.0"
   }
