@@ -6,6 +6,7 @@ import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
 import type { AppData } from '../domain/types'
 import { parseData } from '../store/storage'
+import { APP_BUILT_AT, APP_VERSION } from '../update'
 
 interface Props {
   account: Account
@@ -159,6 +160,10 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
             )}
           </>
         )}
+
+        <p className="hint settings-version">
+          Versión {APP_VERSION.split('-')[0]} · {new Date(APP_BUILT_AT).toLocaleDateString('es-AR')}
+        </p>
       </div>
     </div>
   )

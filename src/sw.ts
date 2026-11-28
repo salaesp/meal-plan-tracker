@@ -8,8 +8,11 @@ import { NavigationRoute, registerRoute } from 'workbox-routing'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<string | { url: string; revision: string | null }> }
 
-// `registerType: 'autoUpdate'`: la versión nueva toma el control sin esperar.
-void self.skipWaiting()
+// `registerType: 'prompt'`: la versión nueva espera a que la app elija un momento que no
+// interrumpa (src/update.ts) y le pida tomar el control.
+self.addEventListener('message', (event) => {
+  if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting()
+})
 clientsClaim()
 
 precacheAndRoute(self.__WB_MANIFEST)

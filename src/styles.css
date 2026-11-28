@@ -1951,6 +1951,12 @@ fieldset textarea {
   border-radius: var(--r-sm);
 }
 
+.settings-version {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
 .settings-signout {
   margin-top: 1.5rem;
 }

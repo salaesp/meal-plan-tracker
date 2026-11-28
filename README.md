@@ -72,6 +72,15 @@ Para activarlos: `pnpm push:keys` y cargar `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_K
 (`wrangler secret put`) o en `.dev.vars`. `VAPID_SUBJECT` es opcional (por defecto, la URL de la
 app). Si se cambian las claves, cada dispositivo tiene que volver a activarlos.
 
+## Actualizaciones
+
+Cada build publica `/version.json` (commit + fecha) y lleva esa misma versión adentro. La app
+instalada busca un service worker nuevo al abrir, al volver a primer plano y cada hora, y lo
+aplica sola recargando solo cuando no interrumpe: en segundo plano o al volver a la app antes de
+tocar nada. Si el servidor tiene otra versión y el service worker no la trajo, borra la caché y
+recarga (una vez por versión; los datos no se tocan). La versión se ve al pie de Ajustes
+(`src/update.ts`).
+
 ## Seguridad
 
 - Todo `/api/*` exige sesión salvo `/api/auth/*` (`worker/index.ts`).
