@@ -53,10 +53,11 @@ La app queda en `https://meal-plan-tracker.salaesp.workers.dev`.
 ## Actualizaciones
 
 Cada build publica `/version.json` (commit + fecha) y lleva esa misma versión adentro. La app
-instalada busca un service worker nuevo al abrir, al volver a primer plano y cada hora; si el
-servidor tiene otra versión y el service worker no la trajo, muestra "Hay una versión nueva" con
-un botón que borra la caché y recarga (los datos no se tocan). En Ajustes se ve la versión y se
-puede buscar a mano (`src/update.ts`).
+instalada busca un service worker nuevo al abrir, al volver a primer plano y cada hora, y lo
+aplica sola recargando solo cuando no interrumpe: en segundo plano o al volver a la app antes de
+tocar nada. Si el servidor tiene otra versión y el service worker no la trajo, borra la caché y
+recarga (una vez por versión; los datos no se tocan). La versión se ve al pie de Ajustes
+(`src/update.ts`).
 
 ## Seguridad
 

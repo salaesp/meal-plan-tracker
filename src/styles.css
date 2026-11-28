@@ -1655,10 +1655,6 @@ fieldset textarea {
   font-size: 0.9rem;
 }
 
-.update-notice {
-  margin-bottom: 1rem;
-}
-
 .notice.error {
   background: color-mix(in srgb, var(--danger) 14%, var(--surface));
 }
@@ -1955,9 +1951,10 @@ fieldset textarea {
   border-radius: var(--r-sm);
 }
 
-.settings-row:disabled {
-  cursor: default;
-  opacity: 0.6;
+.settings-version {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
 }
 
 .settings-signout {

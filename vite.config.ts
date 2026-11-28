@@ -42,7 +42,8 @@ export default defineConfig({
     react(),
     versionFile,
     VitePWA({
-      registerType: 'autoUpdate',
+      // La app decide cuándo aplicar una versión nueva para no recargar en pleno uso (src/update.ts).
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Mi plan de comidas',
@@ -65,6 +66,8 @@ export default defineConfig({
         globIgnores: ['**/pdfjs-*.js'],
         // /api/* siempre va a la red (Worker e ingreso con Google).
         navigateFallbackDenylist: [/^\/api\//],
+        // Controla la página desde la primera visita (offline sin tener que reabrir).
+        clientsClaim: true,
       },
     }),
   ],

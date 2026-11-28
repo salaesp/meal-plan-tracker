@@ -15,7 +15,6 @@ import { SettingsSheet } from './screens/SettingsSheet'
 import { WeekScreen } from './screens/WeekScreen'
 import { useAppData, type Update } from './store/useAppData'
 import { usePlanImport, type PlanImport } from './store/usePlanImport'
-import { forceUpdate, useUpdateStatus } from './update'
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash)
@@ -103,7 +102,6 @@ interface MainProps {
 function Main({ account, data, update, replace, importer, hash, today, saveFailed }: MainProps) {
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const updateStatus = useUpdateStatus()
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const [, route = '', dateParam, itemKey = ''] = hash.split('/')
   // Las rutas con fecha futura o inválida caen en hoy.
@@ -216,14 +214,6 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
               Exportá un backup desde Ajustes
             </button>
             .
-          </p>
-        )}
-        {updateStatus === 'stale' && (
-          <p className="notice update-notice" role="status">
-            Hay una versión nueva de la app.{' '}
-            <button type="button" className="link" onClick={() => void forceUpdate()}>
-              Actualizar
-            </button>
           </p>
         )}
         {screen}
