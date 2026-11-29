@@ -679,8 +679,9 @@ textarea {
 .now {
   position: relative;
   z-index: 1;
-  margin: 0.25rem 0 0.25rem -0.5rem;
-  padding: 0.75rem 0.875rem 0.875rem;
+  /* El margen negativo igual al padding deja su piedrita en la misma columna que las de la lista. */
+  margin: 0.25rem -0.75rem;
+  padding: 0.75rem;
   border-radius: 22px;
   background: var(--tint);
   animation: enter 0.32s var(--ease-enter);
