@@ -19,7 +19,6 @@ import { mealMoment, mealTheme } from '../domain/mealTheme'
 import { mealSummary } from '../domain/parsing'
 import { focusMeal, nextMeal, orderedMains, pendingMeals, snackMeals } from '../domain/schedule'
 import {
-  addExtra,
   addSupplement,
   applyStatus,
   changeWater,
@@ -33,7 +32,6 @@ import {
   hasLogged,
   missedDay,
   planForDate,
-  removeExtra,
   removeSupplement,
   restoreDay,
   statusInfo,
@@ -249,7 +247,6 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
 
         <h2 className="group-title">Agua, entrenamiento y suplementos</h2>
         <Habits data={data} date={date} log={log} liters={plan.waterLiters} update={update} />
-        <ExtrasCard date={date} log={log} isToday={isToday} update={update} />
       </div>
 
       {openMealId && (
@@ -614,52 +611,6 @@ function SupplementsCard(props: { data: AppData; date: string; log: DayLog; upda
   )
 }
 
-export function ExtrasCard(props: { date: string; log: DayLog; isToday: boolean; update: Update }) {
-  const { date, log, update } = props
-  const [text, setText] = useState('')
-  return (
-    <section className="card">
-      <h2>Algo más</h2>
-      <p className="hint">Lo que comiste fuera de las comidas, sin juzgar.</p>
-      {log.extras.length > 0 && (
-        <ul className="extras">
-          {log.extras.map((entry) => (
-            <li key={entry.id}>
-              <span>
-                {entry.time && <time>{entry.time}</time>} {entry.text}
-              </span>
-              <button type="button" className="link" onClick={() => update((current) => removeExtra(current, date, entry.id))}>
-                Quitar
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form
-        className="inline-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-          const time = props.isToday ? new Date().toTimeString().slice(0, 5) : undefined
-          update((current) => addExtra(current, date, id, text, time))
-          setText('')
-        }}
-      >
-        <input
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Ej. un alfajor"
-          aria-label="Qué comiste además"
-          maxLength={200}
-        />
-        <button type="submit" className="button" disabled={!text.trim()}>
-          Agregar
-        </button>
-      </form>
-    </section>
-  )
-}
-
 export function CopyDaySheet(props: { data: AppData; date: string; onPick: (from: string) => void; onClose: () => void }) {
   const { data, date } = props
   const days = copyableDays(data, date)
@@ -681,7 +632,7 @@ export function CopyDaySheet(props: { data: AppData; date: string; onPick: (from
           </button>
         </header>
         <p className="hint">
-          Copia comidas, agua, extras, entrenamiento y suplementos{replacing ? ', y reemplaza lo que ya cargaste hoy' : ''}. Podés deshacerlo.
+          Copia comidas, agua, entrenamiento y suplementos{replacing ? ', y reemplaza lo que ya cargaste hoy' : ''}. Podés deshacerlo.
         </p>
         {days.length === 0 && <p className="hint">Todavía no hay días anteriores con registro.</p>}
         <ul className="copy-list">

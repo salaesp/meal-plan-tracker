@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MealBadge, PlanOptions, StatusChoices } from '../components/common'
 import { Icon } from '../components/icons'
 import { formatDay } from '../domain/dates'
@@ -71,76 +71,85 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </header>
         </div>
 
-        <StatusChoices variant="grid" label={`Cómo fue ${meal.name}`} value={entry?.status} onSelect={(s) => onMark(meal.id, s)} />
-
-        {meal.dessert && (
-          <>
-            <h3 className="sheet-label">Postre</h3>
-            <StatusChoices
-              variant="compact"
-              label="Cómo fue el postre"
-              value={log.items[dessertKey(meal.id)]?.status}
-              onSelect={(s) => onMark(dessertKey(meal.id), s)}
-            />
-            <textarea
-              value={log.items[dessertKey(meal.id)]?.note ?? ''}
-              onChange={(event) => {
-                const note = event.target.value
-                update((current) => setItem(current, date, dessertKey(meal.id), { note }))
-              }}
-              placeholder="Nota del postre (opcional)"
-              aria-label="Nota del postre"
-              rows={1}
-              maxLength={500}
-            />
-          </>
-        )}
-
-        {meal.kind === 'snack' && otherSnacks > 0 && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={entry?.combined ?? false}
-              onChange={(event) => update((current) => setCombined(current, date, meal.id, event.target.checked))}
-            />
-            La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
-          </label>
-        )}
-
-        <h3 className="sheet-label">Contexto (opcional)</h3>
-        {CONTEXT_GROUPS.map((group) => (
-          <div className="chip-group" role="group" aria-label={group.label} key={group.id}>
-            <span>{group.label}</span>
-            <div className="chips">
-              {group.options.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className="chip"
-                  aria-pressed={entry?.context?.[group.id] === option}
-                  onClick={() => update((current) => toggleContext(current, date, meal.id, group.id, option))}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
+        <section className="sheet-section" aria-labelledby="sheet-status">
+          <h3 id="sheet-status" className="sheet-label">
+            Cómo fue
+          </h3>
+          <div className="sheet-card">
+            <StatusRow
+              label={meal.name}
+              noteLabel={`Nota de ${meal.name.toLowerCase()}`}
+              note={entry?.note ?? ''}
+              onNote={(note) => update((current) => setItem(current, date, meal.id, { note }))}
+            >
+              <StatusChoices
+                variant="grid"
+                label={`Cómo fue ${meal.name}`}
+                value={entry?.status}
+                onSelect={(s) => onMark(meal.id, s)}
+              />
+            </StatusRow>
+            {meal.dessert && (
+              <StatusRow
+                label="Postre"
+                noteLabel="Nota del postre"
+                note={log.items[dessertKey(meal.id)]?.note ?? ''}
+                onNote={(note) => update((current) => setItem(current, date, dessertKey(meal.id), { note }))}
+              >
+                <StatusChoices
+                  variant="compact"
+                  label="Cómo fue el postre"
+                  value={log.items[dessertKey(meal.id)]?.status}
+                  onSelect={(s) => onMark(dessertKey(meal.id), s)}
+                />
+              </StatusRow>
+            )}
+            {meal.kind === 'snack' && otherSnacks > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={entry?.combined ?? false}
+                  onChange={(event) => update((current) => setCombined(current, date, meal.id, event.target.checked))}
+                />
+                La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
+              </label>
+            )}
           </div>
-        ))}
+        </section>
 
-        <textarea
-          value={entry?.note ?? ''}
-          onChange={(event) => {
-            const note = event.target.value
-            update((current) => setItem(current, date, meal.id, { note }))
-          }}
-          placeholder={meal.dessert ? 'Nota de la comida (opcional)' : 'Nota (opcional)'}
-          aria-label={meal.dessert ? 'Nota de la comida' : 'Nota'}
-          rows={2}
-          maxLength={500}
-        />
+        <section className="sheet-section" aria-labelledby="sheet-context">
+          <h3 id="sheet-context" className="sheet-label">
+            Contexto <small>opcional</small>
+          </h3>
+          <div className="sheet-card context-card">
+            {CONTEXT_GROUPS.map((group) => (
+              <div className="context-row" role="group" aria-label={group.label} key={group.id}>
+                <span>{group.label}</span>
+                <div className="segmented">
+                  {group.options.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={entry?.context?.[group.id] === option}
+                      onClick={() => update((current) => toggleContext(current, date, meal.id, group.id, option))}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
-        <h3 className="sheet-label">Opciones del plan</h3>
-        <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
+        <section className="sheet-section" aria-labelledby="sheet-plan">
+          <h3 id="sheet-plan" className="sheet-label">
+            Opciones del plan
+          </h3>
+          <div className="sheet-card plan-card">
+            <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
+          </div>
+        </section>
 
         <div className="sheet-footer">
           <button type="button" className="button block" onClick={onClose}>
@@ -149,6 +158,56 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Fila de estado con su nota: la caja aparece al tocar "Nota" o si ya hay texto. */
+function StatusRow(props: {
+  label: string
+  noteLabel: string
+  note: string
+  onNote: (note: string) => void
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(() => props.note.trim() !== '')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const hasNote = props.note.trim() !== ''
+
+  return (
+    <div className="status-row">
+      <div className="status-row-head">
+        <span className="sheet-row-label">{props.label}</span>
+        <button
+          type="button"
+          className={hasNote ? 'note-toggle has-note' : 'note-toggle'}
+          aria-expanded={open}
+          aria-label={open ? `Ocultar ${props.noteLabel.toLowerCase()}` : `Agregar ${props.noteLabel.toLowerCase()}`}
+          onClick={() => {
+            if (open && hasNote) {
+              field.current?.focus()
+              return
+            }
+            setOpen(!open)
+            if (!open) requestAnimationFrame(() => field.current?.focus())
+          }}
+        >
+          <Icon name="note" size={16} />
+          Nota
+        </button>
+      </div>
+      {props.children}
+      {open && (
+        <textarea
+          ref={field}
+          value={props.note}
+          onChange={(event) => props.onNote(event.target.value)}
+          placeholder="Algo para recordar…"
+          aria-label={props.noteLabel}
+          rows={1}
+          maxLength={500}
+        />
+      )}
     </div>
   )
 }
