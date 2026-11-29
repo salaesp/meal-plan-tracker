@@ -54,7 +54,8 @@ self.addEventListener('push', (event) => {
       body: reminder.body,
       tag: TAG,
       icon: '/pwa-192x192.png',
-      badge: '/pwa-192x192.png',
+      // Monocromo y transparente: Android dibuja solo su silueta en la barra.
+      badge: '/badge-96x96.png',
       lang: 'es-AR',
       data,
       // `actions` todavía no está en los tipos de TypeScript.
