@@ -1400,6 +1400,11 @@ li.current .status-icon.is-empty {
   transform: rotate(90deg);
 }
 
+/* Al abrirse se desplaza a la vista: el margen deja lugar a la barra de abajo. */
+.strip-detail {
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 6.5rem);
+}
+
 /* ---------- Tarjetas ---------- */
 
 .card {

@@ -467,6 +467,14 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
   const { data, date, log, liters, update } = props
   const [open, setOpen] = useState<'agua' | 'suplementos' | null>(null)
   const toggle = (which: 'agua' | 'suplementos') => setOpen((current) => (current === which ? null : which))
+  const detailRef = useRef<HTMLDivElement>(null)
+  // El detalle se abre debajo de la franja, casi siempre tapado por la barra de abajo:
+  // lo traemos a la vista para que el toque tenga una respuesta visible.
+  useEffect(() => {
+    if (!open || !detailRef.current) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    detailRef.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }, [open])
   const format = (ml: number) => (ml / 1000).toLocaleString('es-AR')
   const targetMl = liters * 1000
   const filled = Math.floor(log.waterMl / WATER_STEP_ML)
@@ -536,8 +544,12 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
           </span>
         </button>
       </div>
-      {open === 'agua' && <WaterCard date={date} log={log} liters={liters} update={update} />}
-      {open === 'suplementos' && <SupplementsCard data={data} date={date} log={log} update={update} />}
+      {open && (
+        <div ref={detailRef} className="strip-detail">
+          {open === 'agua' && <WaterCard date={date} log={log} liters={liters} update={update} />}
+          {open === 'suplementos' && <SupplementsCard data={data} date={date} log={log} update={update} />}
+        </div>
+      )}
     </div>
   )
 }
