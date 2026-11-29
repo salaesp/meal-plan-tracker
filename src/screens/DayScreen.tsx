@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   announceDayChange,
   DateNav,
@@ -8,6 +8,7 @@ import {
   useCloseOnBack,
   useDayEnter,
   useLongPress,
+  useSheetDismiss,
   useSwipe,
   type DayDirection,
   type Notify,
@@ -616,9 +617,12 @@ export function CopyDaySheet(props: { data: AppData; date: string; onPick: (from
   const days = copyableDays(data, date)
   const replacing = hasLogged(data.days[date])
   useCloseOnBack(props.onClose)
+  const panel = useRef<HTMLDivElement>(null)
+  useSheetDismiss(panel, props.onClose)
   return (
     <div className="sheet-backdrop" onClick={props.onClose}>
       <div
+        ref={panel}
         className="sheet copy-sheet"
         role="dialog"
         aria-modal="true"

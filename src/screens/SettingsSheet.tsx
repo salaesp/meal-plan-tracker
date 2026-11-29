@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../auth/AuthGate'
 import { Avatar } from '../components/Avatar'
-import { useCloseOnBack } from '../components/common'
+import { useCloseOnBack, useSheetDismiss } from '../components/common'
 import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
 import { trainingGoal } from '../domain/summary'
@@ -30,6 +30,7 @@ export function SettingsSheet({ account, data, update, replace, today, onClose }
   closeRef.current = onClose
   const { user } = account
   useCloseOnBack(onClose)
+  useSheetDismiss(panel, onClose)
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
