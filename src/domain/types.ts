@@ -100,6 +100,8 @@ export interface Settings {
   onboardedAt?: string
   /** Lista completa, también los que se dejaron de tomar (con `until`). */
   supplements?: Supplement[]
+  /** Entrenamientos por semana que me propongo. 0 = sin objetivo (se guarda para que la fusión no lo traiga de vuelta). */
+  trainingGoal?: number
 }
 
 export interface AppData {

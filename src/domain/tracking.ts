@@ -211,6 +211,12 @@ export function removeExtra(data: AppData, date: string, id: string): AppData {
   return updateDay(data, date, (log) => ({ ...log, extras: log.extras.filter((extra) => extra.id !== id) }))
 }
 
+/** Fija el objetivo de entrenamientos por semana (0 = sin objetivo). */
+export function setTrainingGoal(data: AppData, goal: number): AppData {
+  const trainingGoal = Math.max(0, Math.min(7, Math.round(goal)))
+  return { ...data, settings: { mealTimes: {}, ...data.settings, trainingGoal } }
+}
+
 export function setMealTime(data: AppData, mealId: string, time: string): AppData {
   const mealTimes = { ...data.settings?.mealTimes, [mealId]: time }
   return { ...data, settings: { ...data.settings, mealTimes } }

@@ -42,6 +42,7 @@ import {
   toggleTrained,
   WATER_STEP_ML,
 } from '../domain/tracking'
+import { trainingGoal, weekTraining } from '../domain/summary'
 import type { AppData, DayLog, Meal, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
 import { MealSheet } from './MealSheet'
@@ -405,7 +406,7 @@ export function Habits(props: { data: AppData; date: string; log: DayLog; liters
   return (
     <div className="habits">
       {props.liters > 0 && <WaterCard {...props} />}
-      <TrainingCard date={props.date} log={props.log} update={props.update} />
+      <TrainingCard data={props.data} date={props.date} log={props.log} update={props.update} />
       <SupplementsCard data={props.data} date={props.date} log={props.log} update={props.update} />
     </div>
   )
@@ -468,9 +469,12 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
   )
 }
 
-function TrainingCard(props: { date: string; log: DayLog; update: Update }) {
-  const { date, log, update } = props
+function TrainingCard(props: { data: AppData; date: string; log: DayLog; update: Update }) {
+  const { data, date, log, update } = props
   const trained = Boolean(log.trained)
+  const goal = trainingGoal(data)
+  const count = weekTraining(data, date)
+  const progress = goal ? (count >= goal ? ` · objetivo de la semana cumplido` : ` · ${count} de ${goal} en la semana`) : ''
   return (
     <button
       type="button"
@@ -484,7 +488,17 @@ function TrainingCard(props: { date: string; log: DayLog; update: Update }) {
         </span>
         <span className="habit-title">
           <span className="habit-name">Entrenamiento</span>
-          <span className="habit-sub">{trained ? 'Entrenaste' : 'Tocá si entrenaste'}</span>
+          <span className="habit-sub">
+            {trained ? 'Entrenaste' : 'Tocá si entrenaste'}
+            {progress}
+          </span>
+          {goal > 0 && (
+            <span className="training-pips" aria-hidden="true">
+              {Array.from({ length: goal }, (_, index) => (
+                <i key={index} className={index < count ? 'on' : undefined} />
+              ))}
+            </span>
+          )}
         </span>
         <span className="habit-toggle" aria-hidden="true">
           {trained && <Icon name="done" size={22} />}

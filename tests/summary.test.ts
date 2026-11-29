@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import { seedPlan } from '../src/data/seedPlan'
+import { addDays } from '../src/domain/dates'
+import { mergeData } from '../src/domain/merge'
+import { cardCopy, periodDates, periodSummary, trainingCopy, weekTraining } from '../src/domain/summary'
+import { checklist, setItem, setTrainingGoal, toggleTrained } from '../src/domain/tracking'
+import type { AppData } from '../src/domain/types'
+import { initialData, parseData } from '../src/store/storage'
+
+// 2026-11-02 es lunes.
+const MONDAY = '2026-11-02'
+const base = () => initialData(seedPlan, '2026-10-01')
+
+function train(data: AppData, dates: string[]): AppData {
+  return dates.reduce((next, date) => toggleTrained(next, date), data)
+}
+
+describe('objetivo de entrenamiento', () => {
+  it('se limita de 0 a 7', () => {
+    expect(setTrainingGoal(base(), 9).settings?.trainingGoal).toBe(7)
+    expect(setTrainingGoal(base(), -2).settings?.trainingGoal).toBe(0)
+  })
+
+  it('se conserva al guardar y al fusionar, también cuando se quita', () => {
+    const withGoal = setTrainingGoal(base(), 3)
+    expect(parseData(JSON.stringify(withGoal))?.settings?.trainingGoal).toBe(3)
+    const removed = { ...setTrainingGoal(withGoal, 0), updatedAt: 2 }
+    expect(mergeData({ ...withGoal, updatedAt: 1 }, removed).settings?.trainingGoal).toBe(0)
+    expect(mergeData(removed, { ...withGoal, updatedAt: 1 }).settings?.trainingGoal).toBe(0)
+  })
+
+  it('cuenta los entrenamientos de la semana hasta el día', () => {
+    const data = train(base(), [MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 4), addDays(MONDAY, 7)])
+    expect(weekTraining(data, addDays(MONDAY, 3))).toBe(2)
+    expect(weekTraining(data, addDays(MONDAY, 6))).toBe(3)
+    expect(weekTraining(data, addDays(MONDAY, 7))).toBe(1)
+  })
+})
+
+describe('resumen del período', () => {
+  it('solo mide el objetivo en semanas completas', () => {
+    // Del sábado 31/10 al domingo 29/11: dos días sueltos y cuatro semanas completas.
+    let data = setTrainingGoal(base(), 3)
+    data = train(data, ['2026-10-31', MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 4), addDays(MONDAY, 8), addDays(MONDAY, 14)])
+    const summary = periodSummary(data, '2026-10-31', '2026-11-29')
+    expect(summary.training.weeks.map((week) => week.count)).toEqual([3, 1, 1, 0])
+    expect(summary.training.count).toBe(6)
+    expect(trainingCopy(summary.training)).toEqual({
+      value: '1/4',
+      label: 'semanas con 3 o más entrenos',
+      weeks: [true, false, false, false],
+    })
+  })
+
+  it('dentro de una semana compara contra el objetivo', () => {
+    const data = train(setTrainingGoal(base(), 3), [MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 3)])
+    const summary = periodSummary(data, MONDAY, addDays(MONDAY, 4))
+    expect(summary.training.singleWeek).toBe(true)
+    expect(trainingCopy(summary.training).label).toBe('entrenos · objetivo cumplido')
+    expect(trainingCopy({ ...summary.training, goal: 0 })).toEqual({ value: '3', label: 'entrenamientos', weeks: [] })
+  })
+
+  it('arma los textos de la tarjeta', () => {
+    const keys = checklist(seedPlan).map((item) => item.key)
+    let data = base()
+    for (const date of periodDates(MONDAY, addDays(MONDAY, 6))) {
+      for (const key of keys) data = setItem(data, date, key, { status: key === 'cena' ? 'failed' : 'done' })
+    }
+    const summary = periodSummary(data, MONDAY, addDays(MONDAY, 6))
+    const copy = cardCopy(summary, '2 – 8 nov')
+    expect(copy.eyebrow).toBe('Mi semana · 2 – 8 nov')
+    expect(copy.title).toBe('7 de 7 días bien encaminados')
+    expect(copy.note).toBe('Lo que más costó: cena.')
+    expect(copy.percent).toBe(Math.round(((keys.length - 1) / keys.length) * 100))
+  })
+
+  it('sin registros lo dice', () => {
+    const copy = cardCopy(periodSummary(base(), MONDAY, addDays(MONDAY, 29)), '')
+    expect(copy.title).toBe('Sin registros en este período')
+    expect(copy.percent).toBeNull()
+  })
+})

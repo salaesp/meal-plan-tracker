@@ -222,6 +222,7 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
         <SettingsSheet
           account={account}
           data={data}
+          update={update}
           replace={replace}
           today={today}
           onClose={() => setSettingsOpen(false)}

@@ -18,15 +18,17 @@ function mergeSupplements(older: Supplement[] | undefined, newer: Supplement[] |
   return [...byId.values()]
 }
 
-/** Horarios y bienvenida: se suman, y ante choque vale el lado más nuevo. */
+/** Horarios, bienvenida y objetivo de entrenamiento: se suman, y ante choque vale el lado más nuevo. */
 function mergeSettings(older: Settings | undefined, newer: Settings | undefined): Settings | undefined {
   if (!older || !newer) return newer ?? older
   const onboardedAt = newer.onboardedAt ?? older.onboardedAt
   const supplements = mergeSupplements(older.supplements, newer.supplements)
+  const trainingGoal = newer.trainingGoal ?? older.trainingGoal
   return {
     mealTimes: { ...older.mealTimes, ...newer.mealTimes },
     ...(onboardedAt ? { onboardedAt } : {}),
     ...(supplements ? { supplements } : {}),
+    ...(trainingGoal !== undefined ? { trainingGoal } : {}),
   }
 }
 

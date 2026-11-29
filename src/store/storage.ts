@@ -41,6 +41,11 @@ export const isUntouched = (data: AppData) =>
   data.plans[0]!.id === seedPlan.id &&
   Object.keys(data.days).length === 0
 
+export const MAX_TRAINING_GOAL = 7
+
+const isTrainingGoal = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_TRAINING_GOAL
+
 function parseSettings(value: unknown): Settings | undefined {
   if (!isRecord(value)) return undefined
   const mealTimes = Object.fromEntries(
@@ -54,6 +59,7 @@ function parseSettings(value: unknown): Settings | undefined {
     ...(isISODate(value.onboardedAt) ? { onboardedAt: value.onboardedAt } : {}),
     // Una lista vacía se conserva: dice que se quitaron todos.
     ...(supplements ? { supplements } : {}),
+    ...(isTrainingGoal(value.trainingGoal) ? { trainingGoal: value.trainingGoal } : {}),
   }
 }
 

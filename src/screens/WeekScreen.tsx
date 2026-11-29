@@ -2,36 +2,19 @@ import { useState } from 'react'
 import { DateNav, Legend, type Notify } from '../components/common'
 import { Icon, StatusIcon } from '../components/icons'
 import { addDays, formatDay, formatRange, weekDates, weekdayInitial } from '../domain/dates'
-import { STATUSES, statusInfo, weekInsight, weekRows, weekScore, weekSummary } from '../domain/tracking'
+import { STATUSES, statusInfo, weekInsight, weekRows, weekScore } from '../domain/tracking'
 import type { AppData } from '../domain/types'
+import { ShareSheet } from './ShareSheet'
 
 export function WeekScreen({ data, date, today, notify }: { data: AppData; date: string; today: string; notify: Notify }) {
-  const [manual, setManual] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const dates = weekDates(date)
   const rows = weekRows(data, dates)
   // Los días futuros no cuentan.
   const pastRows = weekRows(data, dates.filter((day) => day <= today))
   const total = weekScore(pastRows)
   const insight = weekInsight(pastRows)
-  const summary = weekSummary(data, dates, today)
   const next = addDays(dates[0]!, 7)
-
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Seguimiento semanal', text: summary })
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(summary)
-      notify({ text: 'Resumen copiado' })
-    } catch {
-      setManual(true)
-    }
-  }
 
   return (
     <>
@@ -111,13 +94,11 @@ export function WeekScreen({ data, date, today, notify }: { data: AppData; date:
       <Legend />
       <p className="hint">Lo que queda vacío cuenta como "no la hice" y no entra en el cumplimiento.</p>
 
-      <button type="button" className="button block" onClick={share}>
+      <button type="button" className="button block" onClick={() => setSharing(true)}>
         <Icon name="share" size={18} />
         Compartir resumen
       </button>
-      {manual && (
-        <textarea readOnly value={summary} rows={10} aria-label="Resumen" onFocus={(event) => event.target.select()} />
-      )}
+      {sharing && <ShareSheet data={data} week={dates} today={today} notify={notify} onClose={() => setSharing(false)} />}
     </>
   )
 }

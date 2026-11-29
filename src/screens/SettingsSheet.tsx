@@ -4,21 +4,25 @@ import { Avatar } from '../components/Avatar'
 import { useCloseOnBack } from '../components/common'
 import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
+import { trainingGoal } from '../domain/summary'
+import { setTrainingGoal } from '../domain/tracking'
 import type { AppData } from '../domain/types'
-import { parseData } from '../store/storage'
+import { MAX_TRAINING_GOAL, parseData } from '../store/storage'
+import type { Update } from '../store/useAppData'
 import { APP_BUILT_AT, APP_VERSION } from '../update'
 
 interface Props {
   account: Account
   data: AppData
+  update: Update
   /** Reemplaza todos los datos, también en la base. */
   replace: (data: AppData) => void
   today: string
   onClose: () => void
 }
 
-/** Ajustes de la cuenta: quién entró, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
-export function SettingsSheet({ account, data, replace, today, onClose }: Props) {
+/** Ajustes de la cuenta: quién entró, objetivos, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
+export function SettingsSheet({ account, data, update, replace, today, onClose }: Props) {
   const [backupMessage, setBackupMessage] = useState('')
   const [accountError, setAccountError] = useState('')
   const panel = useRef<HTMLDivElement>(null)
@@ -103,6 +107,8 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
           </div>
         </section>
 
+        <TrainingGoal goal={trainingGoal(data)} onChange={(goal) => update((current) => setTrainingGoal(current, goal))} />
+
         <h3 className="sheet-label">Tus datos</h3>
         <p className="hint">
           {user
@@ -166,5 +172,29 @@ export function SettingsSheet({ account, data, replace, today, onClose }: Props)
         </p>
       </div>
     </div>
+  )
+}
+
+function TrainingGoal({ goal, onChange }: { goal: number; onChange: (goal: number) => void }) {
+  return (
+    <>
+      <h3 className="sheet-label">Objetivos</h3>
+      <div className="goal-row">
+        <span>
+          Entrenamiento
+          <small>{goal ? `${goal} ${goal === 1 ? 'vez' : 'veces'} por semana` : 'Sin objetivo'}</small>
+        </span>
+        <div className="stepper" role="group" aria-label="Entrenamientos por semana">
+          <button type="button" aria-label="Uno menos" disabled={goal === 0} onClick={() => onChange(goal - 1)}>
+            <Icon name="minus" size={18} />
+          </button>
+          <output aria-live="polite">{goal}</output>
+          <button type="button" aria-label="Uno más" disabled={goal === MAX_TRAINING_GOAL} onClick={() => onChange(goal + 1)}>
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+      </div>
+      <p className="hint">Lo ves al marcar el entrenamiento del día y en el resumen para la nutricionista.</p>
+    </>
   )
 }

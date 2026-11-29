@@ -2604,3 +2604,110 @@ a.desk-day.selected:hover {
 .confirm-delete .confirm-actions {
   margin-left: auto;
 }
+
+/* ---------- Objetivo de entrenamiento ---------- */
+
+.goal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0.4rem 0.25rem;
+  font-weight: 700;
+}
+
+.goal-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-row small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.stepper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--sunk);
+}
+
+.stepper button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 1.75rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.training-pips {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.training-pips i {
+  width: 1.25rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+
+.training-pips i.on {
+  background: var(--habit);
+}
+
+/* ---------- Compartir resumen ---------- */
+
+.share-from {
+  margin-top: 0.75rem;
+}
+
+.share-preview {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--r-lg);
+  background: var(--sunk);
+}
+
+.share-preview img {
+  display: block;
+  width: min(100%, 18rem);
+  height: auto;
+  border-radius: var(--r-md);
+  box-shadow: 0 12px 28px -18px rgb(0 0 0 / 0.5);
+}
+
+.share-preview .hint {
+  margin: 4rem 0;
+}
+
+.share-actions .button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
