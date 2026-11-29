@@ -12,7 +12,7 @@ import type { MealTheme } from '../domain/mealTheme'
 import { sectionHint } from '../domain/parsing'
 import { STATUSES } from '../domain/tracking'
 import type { Section, Status } from '../domain/types'
-import { Icon } from './icons'
+import { Icon, type IconName } from './icons'
 
 export const vibrate = () => navigator.vibrate?.(10)
 
@@ -614,4 +614,23 @@ export function useSheetDismiss<T extends HTMLElement>(ref: RefObject<T | null>,
       sheet.removeEventListener('touchcancel', onCancel)
     }
   }, [ref])
+}
+
+/** Grupo de Ajustes: etiqueta chica arriba, filas en una tarjeta y una aclaración abajo. */
+export function SettingsSection({ title, footer, children }: { title: string; footer?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="settings-section">
+      <h3 className="settings-label">{title}</h3>
+      <div className="settings-group">{children}</div>
+      {footer && <p className="settings-footer">{footer}</p>}
+    </section>
+  )
+}
+
+export function SettingsIcon({ name, tone = 'accent' }: { name: IconName; tone?: 'accent' | 'entreno' }) {
+  return (
+    <span className={`settings-icon tone-${tone}`} aria-hidden="true">
+      <Icon name={name} size={18} />
+    </span>
+  )
 }

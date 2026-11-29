@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../auth/AuthGate'
 import { Avatar } from '../components/Avatar'
-import { useCloseOnBack, useSheetDismiss } from '../components/common'
+import { SettingsIcon, SettingsSection, useCloseOnBack, useSheetDismiss } from '../components/common'
 import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
 import { trainingGoal } from '../domain/summary'
@@ -93,94 +93,98 @@ export function SettingsSheet({ account, data, update, replace, today, onShare, 
         </header>
 
         <section className="settings-profile" aria-label="Cuenta">
-          <Avatar user={user} size={56} />
+          <Avatar user={user} size={52} />
           <div>
             {user ? (
               <>
                 <h3>{user.name || user.email}</h3>
-                {user.name && <p className="hint">{user.email}</p>}
-                {account.offline && <p className="hint">Sin conexión</p>}
+                {user.name && <p>{user.email}</p>}
+                {account.offline && <span className="settings-badge">Sin conexión</span>}
               </>
             ) : (
               <>
                 <h3>Sin cuenta</h3>
-                <p className="hint">Modo desarrollo: los datos quedan en este dispositivo.</p>
+                <p>Modo desarrollo: los datos quedan en este dispositivo.</p>
               </>
             )}
           </div>
         </section>
 
-        <TrainingGoal goal={trainingGoal(data)} onChange={(goal) => update((current) => setTrainingGoal(current, goal))} />
+        <SettingsSection
+          title="Objetivos"
+          footer="Lo ves al marcar el entrenamiento del día y en el resumen para la nutricionista."
+        >
+          <TrainingGoal goal={trainingGoal(data)} onChange={(goal) => update((current) => setTrainingGoal(current, goal))} />
+        </SettingsSection>
 
-        <h3 className="sheet-label">Para tu nutricionista</h3>
-        <ul className="settings-list">
-          <li>
-            <button type="button" className="settings-row" onClick={onShare}>
-              <Icon name="share" />
-              <span>
-                Compartir resumen
-                <small>Una imagen o un texto con la semana, el mes o el período que elijas</small>
-              </span>
-            </button>
-          </li>
-        </ul>
+        {user && <RemindersSettings />}
 
-        <h3 className="sheet-label">Tus datos</h3>
-        <p className="hint">
-          {user
-            ? 'Se guardan en tu cuenta y en este dispositivo. Igual podés bajarte un backup cada tanto.'
-            : 'Los datos viven solo en este dispositivo. Exportá cada tanto.'}
-        </p>
-        <ul className="settings-list">
-          <li>
-            <button type="button" className="settings-row" onClick={exportBackup}>
-              <Icon name="download" />
-              <span>
-                Exportar datos
-                <small>Baja un archivo .json con todo</small>
-              </span>
-            </button>
-          </li>
-          <li>
-            <label className="settings-row">
-              <Icon name="upload" />
-              <span>
-                Importar backup
-                <small>Reemplaza los datos actuales</small>
-              </span>
-              <input
-                className="sr-only"
-                type="file"
-                accept="application/json,.json"
-                onChange={(event) => {
-                  const backup = event.target.files?.[0]
-                  event.target.value = ''
-                  if (backup) void restoreBackup(backup)
-                }}
-              />
-            </label>
-          </li>
-        </ul>
+        <SettingsSection title="Para tu nutricionista">
+          <button type="button" className="settings-row" onClick={onShare}>
+            <SettingsIcon name="share" />
+            <span className="settings-text">
+              Compartir resumen
+              <small>Imagen o texto de la semana, el mes o el período que elijas</small>
+            </span>
+            <Icon name="right" size={18} />
+          </button>
+        </SettingsSection>
+
+        <SettingsSection
+          title="Tus datos"
+          footer={
+            user
+              ? 'Se guardan en tu cuenta y en este dispositivo. Igual podés bajarte un backup cada tanto.'
+              : 'Los datos viven solo en este dispositivo. Exportá cada tanto.'
+          }
+        >
+          <button type="button" className="settings-row" onClick={exportBackup}>
+            <SettingsIcon name="download" />
+            <span className="settings-text">
+              Exportar datos
+              <small>Un archivo .json con todo</small>
+            </span>
+            <Icon name="right" size={18} />
+          </button>
+          <label className="settings-row">
+            <SettingsIcon name="upload" />
+            <span className="settings-text">
+              Importar backup
+              <small>Reemplaza los datos actuales</small>
+            </span>
+            <Icon name="right" size={18} />
+            <input
+              className="sr-only"
+              type="file"
+              accept="application/json,.json"
+              onChange={(event) => {
+                const backup = event.target.files?.[0]
+                event.target.value = ''
+                if (backup) void restoreBackup(backup)
+              }}
+            />
+          </label>
+        </SettingsSection>
         {backupMessage && (
           <p className="notice" role="status">
             {backupMessage}
           </p>
         )}
 
-        {user && <RemindersSettings />}
-
         {user && (
-          <>
-            <button type="button" className="button secondary block settings-signout" onClick={signOut}>
-              <Icon name="logout" size={18} />
-              Cerrar sesión
-            </button>
+          <div className="settings-section">
+            <div className="settings-group">
+              <button type="button" className="settings-row settings-signout" onClick={signOut}>
+                <Icon name="logout" />
+                <span className="settings-text">Cerrar sesión</span>
+              </button>
+            </div>
             {accountError && (
               <p className="notice error" role="alert">
                 {accountError}
               </p>
             )}
-          </>
+          </div>
         )}
 
         <p className="hint settings-version">
@@ -193,24 +197,21 @@ export function SettingsSheet({ account, data, update, replace, today, onShare, 
 
 function TrainingGoal({ goal, onChange }: { goal: number; onChange: (goal: number) => void }) {
   return (
-    <>
-      <h3 className="sheet-label">Objetivos</h3>
-      <div className="goal-row">
-        <span>
-          Entrenamiento
-          <small>{goal ? `${goal} ${goal === 1 ? 'vez' : 'veces'} por semana` : 'Sin objetivo'}</small>
-        </span>
-        <div className="stepper" role="group" aria-label="Entrenamientos por semana">
-          <button type="button" aria-label="Uno menos" disabled={goal === 0} onClick={() => onChange(goal - 1)}>
-            <Icon name="minus" size={18} />
-          </button>
-          <output aria-live="polite">{goal}</output>
-          <button type="button" aria-label="Uno más" disabled={goal === MAX_TRAINING_GOAL} onClick={() => onChange(goal + 1)}>
-            <Icon name="plus" size={18} />
-          </button>
-        </div>
+    <div className="settings-row">
+      <SettingsIcon name="entreno" tone="entreno" />
+      <span className="settings-text">
+        Entrenamiento
+        <small>{goal ? `${goal} ${goal === 1 ? 'vez' : 'veces'} por semana` : 'Sin objetivo'}</small>
+      </span>
+      <div className="stepper" role="group" aria-label="Entrenamientos por semana">
+        <button type="button" aria-label="Uno menos" disabled={goal === 0} onClick={() => onChange(goal - 1)}>
+          <Icon name="minus" size={18} />
+        </button>
+        <output aria-live="polite">{goal}</output>
+        <button type="button" aria-label="Uno más" disabled={goal === MAX_TRAINING_GOAL} onClick={() => onChange(goal + 1)}>
+          <Icon name="plus" size={18} />
+        </button>
       </div>
-      <p className="hint">Lo ves al marcar el entrenamiento del día y en el resumen para la nutricionista.</p>
-    </>
+    </div>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_DAY_END, type ReminderMode } from '../domain/reminders'
+import { SettingsIcon, SettingsSection } from './common'
+import { Icon } from './icons'
 import { currentPrefs, disableReminders, enableReminders, pushSupport, sendTestReminder } from '../store/push'
 
 type Choice = ReminderMode | 'off'
@@ -71,31 +73,43 @@ export function RemindersSettings() {
 
   const selected = CHOICES.find((entry) => entry.value === choice)!
   return (
-    <>
-      <h3 className="sheet-label">Recordatorios</h3>
-      <p className="hint">Solo avisan lo que quedó sin marcar en este dispositivo. Si ya lo registraste, no llega nada.</p>
+    <SettingsSection
+      title="Recordatorios"
+      footer="Solo avisan lo que quedó sin marcar en este dispositivo. Si ya lo registraste, no llega nada."
+    >
       {support !== 'ok' ? (
-        <p className="notice">{SUPPORT_MESSAGES[support]}</p>
+        <div className="settings-row">
+          <SettingsIcon name="bell" />
+          <span className="settings-text">
+            Notificaciones
+            <small>{SUPPORT_MESSAGES[support]}</small>
+          </span>
+        </div>
       ) : (
         <>
-          <div className="chips" role="group" aria-label="Recordatorios">
-            {CHOICES.map((entry) => (
-              <button
-                key={entry.value}
-                type="button"
-                className="chip"
-                aria-pressed={choice === entry.value}
-                disabled={busy}
-                onClick={() => choice !== entry.value && void save(entry.value, dayEnd)}
-              >
-                {entry.label}
-              </button>
-            ))}
+          <div className="settings-block">
+            <div className="segmented" role="group" aria-label="Recordatorios">
+              {CHOICES.map((entry) => (
+                <button
+                  key={entry.value}
+                  type="button"
+                  aria-pressed={choice === entry.value}
+                  disabled={busy}
+                  onClick={() => choice !== entry.value && void save(entry.value, dayEnd)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <p className="settings-hint">{selected.hint}</p>
           </div>
-          <p className="hint reminders-hint">{selected.hint}</p>
           {choice !== 'off' && (
-            <label className="field reminders-day-end">
-              Cierre del día
+            <label className="settings-row">
+              <SettingsIcon name="cena" />
+              <span className="settings-text">
+                Cierre del día
+                <small>El aviso de la noche llega a esta hora</small>
+              </span>
               <select value={dayEnd} disabled={busy} onChange={(event) => void save(choice, event.target.value)}>
                 {DAY_END_OPTIONS.map((time) => (
                   <option key={time} value={time}>
@@ -106,22 +120,24 @@ export function RemindersSettings() {
             </label>
           )}
           {choice !== 'off' && (
-            <button type="button" className="chip reminders-test" disabled={busy} onClick={() => void test()}>
-              Mandar una de prueba
+            <button type="button" className="settings-row" disabled={busy} onClick={() => void test()}>
+              <SettingsIcon name="bell" />
+              <span className="settings-text">Mandar una de prueba</span>
+              <Icon name="right" size={18} />
             </button>
           )}
           {testNote && (
-            <p className="notice" role="status">
+            <p className="settings-hint settings-note" role="status">
               {testNote}
             </p>
           )}
           {message && (
-            <p className="notice error" role="alert">
+            <p className="notice error settings-note" role="alert">
               {message}
             </p>
           )}
         </>
       )}
-    </>
+    </SettingsSection>
   )
 }

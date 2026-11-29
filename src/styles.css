@@ -2442,22 +2442,28 @@ fieldset textarea {
   object-fit: cover;
 }
 
+/* Ajustes: fondo de papel con grupos en tarjeta, como una pantalla de ajustes del teléfono. */
+.settings-sheet {
+  background: var(--bg);
+}
+
 .settings-sheet > .sheet-handle {
   margin-top: 0.6rem;
 }
 
 .settings-header {
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .settings-profile {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
   border-radius: var(--r-lg);
-  background: var(--sunk);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .settings-profile > div {
@@ -2469,95 +2475,213 @@ fieldset textarea {
   overflow-wrap: anywhere;
 }
 
-.settings-profile .hint {
-  margin: 0.1rem 0 0;
+.settings-profile p {
+  margin: 0.05rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
-.settings-sheet > .hint {
-  margin: 0 0 0.5rem;
+.settings-badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.settings-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.settings-section {
+  margin-top: 1.4rem;
 }
 
-.settings-list li + li {
+.settings-label {
+  margin: 0 0 0.45rem 1rem;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-group {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.settings-group > :not(:first-child) {
   border-top: 1px solid var(--line);
+}
+
+.settings-footer {
+  margin: 0.45rem 1rem 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .settings-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.8rem;
   width: 100%;
-  min-height: 3.75rem;
-  padding: 0.6rem 0.25rem;
+  min-height: 3.5rem;
+  padding: 0.55rem 0.9rem 0.55rem 0.75rem;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
   font-weight: 700;
   text-align: left;
+}
+
+button.settings-row,
+label.settings-row {
   cursor: pointer;
 }
 
-.settings-row .icon {
+button.settings-row:active,
+label.settings-row:active {
+  background: var(--sunk);
+}
+
+.settings-row:disabled {
+  opacity: 0.6;
+}
+
+.settings-row > .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.settings-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.settings-text small {
+  margin-top: 0.1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.settings-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
-.settings-row span {
-  display: flex;
-  flex-direction: column;
-}
-
-.settings-row small {
-  font-weight: 500;
+.settings-icon.tone-entreno {
+  background: var(--tint-entreno);
+  color: var(--training);
 }
 
 .settings-row:has(input:focus-visible) {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
+  outline-offset: -3px;
 }
 
-.settings-version {
-  margin-top: 1.5rem;
-  text-align: center;
-  font-size: 0.8rem;
-}
-
-.settings-signout {
-  margin-top: 1.5rem;
-}
-
-.settings-sheet > .reminders-hint {
-  margin: 0.6rem 0 0;
-}
-
-.reminders-day-end select {
-  display: block;
-  width: 100%;
-  min-height: 3rem;
-  margin-top: 0.35rem;
-  padding: 0.75rem 0.9rem;
+.settings-row select {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
   border: 2px solid transparent;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--sunk);
   color: inherit;
   font: inherit;
-  font-weight: 400;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.reminders-day-end select:focus-visible {
+.settings-row select:focus-visible {
   border-color: var(--accent);
   outline: none;
 }
 
-.reminders-test {
-  margin-top: 0.75rem;
+.settings-block {
+  padding: 0.75rem;
+}
+
+.settings-hint {
+  margin: 0.6rem 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.settings-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.settings-group > .notice {
+  border-radius: 0;
+}
+
+/* Control segmentado: una opción de varias, en una sola píldora. */
+.segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--sunk);
+}
+
+.segmented button {
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.settings-signout {
+  justify-content: center;
+  color: var(--danger);
+}
+
+.settings-signout .settings-text {
+  flex: none;
+}
+
+.settings-signout > .icon {
+  color: var(--danger);
+}
+
+.settings-version {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 0.8rem;
 }
 
 /* ---------- Navegación inferior ---------- */
@@ -3169,26 +3293,6 @@ a.desk-day.selected:hover {
 }
 
 /* ---------- Objetivo de entrenamiento ---------- */
-
-.goal-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.75rem;
-  padding: 0.4rem 0.25rem;
-  font-weight: 700;
-}
-
-.goal-row > span {
-  display: flex;
-  flex-direction: column;
-}
-
-.goal-row small {
-  color: var(--muted);
-  font-weight: 500;
-}
 
 .stepper {
   display: inline-flex;
