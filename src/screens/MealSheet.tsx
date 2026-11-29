@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MealBadge, PlanOptions, StatusChoices } from '../components/common'
 import { Icon } from '../components/icons'
 import { formatDay } from '../domain/dates'
@@ -76,23 +76,33 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
             Cómo fue
           </h3>
           <div className="sheet-card">
-            {meal.dessert && <span className="sheet-row-label">{meal.name}</span>}
-            <StatusChoices
-              variant="grid"
-              label={`Cómo fue ${meal.name}`}
-              value={entry?.status}
-              onSelect={(s) => onMark(meal.id, s)}
-            />
+            <StatusRow
+              label={meal.name}
+              noteLabel={`Nota de ${meal.name.toLowerCase()}`}
+              note={entry?.note ?? ''}
+              onNote={(note) => update((current) => setItem(current, date, meal.id, { note }))}
+            >
+              <StatusChoices
+                variant="grid"
+                label={`Cómo fue ${meal.name}`}
+                value={entry?.status}
+                onSelect={(s) => onMark(meal.id, s)}
+              />
+            </StatusRow>
             {meal.dessert && (
-              <>
-                <span className="sheet-row-label">Postre</span>
+              <StatusRow
+                label="Postre"
+                noteLabel="Nota del postre"
+                note={log.items[dessertKey(meal.id)]?.note ?? ''}
+                onNote={(note) => update((current) => setItem(current, date, dessertKey(meal.id), { note }))}
+              >
                 <StatusChoices
                   variant="compact"
                   label="Cómo fue el postre"
                   value={log.items[dessertKey(meal.id)]?.status}
                   onSelect={(s) => onMark(dessertKey(meal.id), s)}
                 />
-              </>
+              </StatusRow>
             )}
             {meal.kind === 'snack' && otherSnacks > 0 && (
               <label className="check">
@@ -132,38 +142,6 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </div>
         </section>
 
-        <section className="sheet-section" aria-labelledby="sheet-notes">
-          <h3 id="sheet-notes" className="sheet-label">
-            {meal.dessert ? 'Notas' : 'Nota'} <small>opcional</small>
-          </h3>
-          <div className="notes-stack">
-            <textarea
-              value={entry?.note ?? ''}
-              onChange={(event) => {
-                const note = event.target.value
-                update((current) => setItem(current, date, meal.id, { note }))
-              }}
-              placeholder={meal.dessert ? `Sobre ${meal.name.toLowerCase()}…` : 'Algo para recordar…'}
-              aria-label={meal.dessert ? `Nota de ${meal.name.toLowerCase()}` : 'Nota'}
-              rows={2}
-              maxLength={500}
-            />
-            {meal.dessert && (
-              <textarea
-                value={log.items[dessertKey(meal.id)]?.note ?? ''}
-                onChange={(event) => {
-                  const note = event.target.value
-                  update((current) => setItem(current, date, dessertKey(meal.id), { note }))
-                }}
-                placeholder="Sobre el postre…"
-                aria-label="Nota del postre"
-                rows={1}
-                maxLength={500}
-              />
-            )}
-          </div>
-        </section>
-
         <section className="sheet-section" aria-labelledby="sheet-plan">
           <h3 id="sheet-plan" className="sheet-label">
             Opciones del plan
@@ -180,6 +158,56 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Fila de estado con su nota: la caja aparece al tocar "Nota" o si ya hay texto. */
+function StatusRow(props: {
+  label: string
+  noteLabel: string
+  note: string
+  onNote: (note: string) => void
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(() => props.note.trim() !== '')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const hasNote = props.note.trim() !== ''
+
+  return (
+    <div className="status-row">
+      <div className="status-row-head">
+        <span className="sheet-row-label">{props.label}</span>
+        <button
+          type="button"
+          className={hasNote ? 'note-toggle has-note' : 'note-toggle'}
+          aria-expanded={open}
+          aria-label={open ? `Ocultar ${props.noteLabel.toLowerCase()}` : `Agregar ${props.noteLabel.toLowerCase()}`}
+          onClick={() => {
+            if (open && hasNote) {
+              field.current?.focus()
+              return
+            }
+            setOpen(!open)
+            if (!open) requestAnimationFrame(() => field.current?.focus())
+          }}
+        >
+          <Icon name="note" size={16} />
+          Nota
+        </button>
+      </div>
+      {props.children}
+      {open && (
+        <textarea
+          ref={field}
+          value={props.note}
+          onChange={(event) => props.onNote(event.target.value)}
+          placeholder="Algo para recordar…"
+          aria-label={props.noteLabel}
+          rows={1}
+          maxLength={500}
+        />
+      )}
     </div>
   )
 }

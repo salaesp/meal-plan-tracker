@@ -1531,8 +1531,53 @@ button.supplement:active {
   font-weight: 700;
 }
 
-.sheet-row-label:not(:first-child) {
+.status-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.status-row + .status-row {
   margin-top: 0.5rem;
+}
+
+.status-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.note-toggle[aria-expanded='true'],
+.note-toggle.has-note {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.note-toggle.has-note .icon {
+  color: var(--accent);
+}
+
+.sheet .status-row textarea {
+  margin: 0;
+  min-height: 2.75rem;
+  background: var(--surface);
+  resize: none;
+  field-sizing: content;
+  max-height: 10rem;
 }
 
 .sheet-card .check {
@@ -1585,19 +1630,6 @@ button.supplement:active {
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-.notes-stack {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.sheet .notes-stack textarea {
-  margin: 0;
-  min-height: 3rem;
-  resize: none;
-  field-sizing: content;
-  max-height: 10rem;
 }
 
 .plan-card {
