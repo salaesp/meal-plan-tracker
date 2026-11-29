@@ -25,6 +25,8 @@ export function PlanScreen({ account, data, update, today, importer }: Props) {
   const activeId = activePlanId(data)
   const active = data.plans.find((plan) => plan.id === activeId)!
   const others = otherPlans(data)
+  // Cargar un plan nuevo es ocasional: queda plegado salvo que haya una carga en curso o un error.
+  const [importOpen] = useState(() => importer.startedAt !== null || Boolean(importer.error) || importer.expired)
 
   const edit = () => {
     if (importer.draft?.sourceText && !window.confirm('Tenés un plan sin revisar. ¿Descartarlo y editar el actual?')) return
@@ -34,53 +36,63 @@ export function PlanScreen({ account, data, update, today, importer }: Props) {
 
   return (
     <>
-      <header className="page-header">
-        <h1>Plan</h1>
-      </header>
-
-      <div className="card-header">
-        <h2>{active.name}</h2>
+      <header className="date-nav plan-head">
+        <div>
+          <p>Plan</p>
+          <h1>{active.name}</h1>
+        </div>
         <button type="button" className="link" onClick={edit}>
           Editar
         </button>
+      </header>
+
+      <div className="meal-cards">
+        {active.meals.map((meal) => (
+          <details className={`meal-card theme-${mealTheme(meal)}`} key={meal.id}>
+            <summary>
+              <MealBadge theme={mealTheme(meal)} />
+              {meal.name}
+            </summary>
+            <div className="meal-card-body">
+              <SectionList sections={meal.sections} />
+              {meal.dessert && <SectionList sections={meal.dessert} />}
+            </div>
+          </details>
+        ))}
       </div>
-      {active.meals.map((meal) => (
-        <details className={`meal-card theme-${mealTheme(meal)}`} key={meal.id}>
-          <summary>
-            <MealBadge theme={mealTheme(meal)} />
-            {meal.name}
-          </summary>
-          <div className="meal-card-body">
-            <SectionList sections={meal.sections} />
-            {meal.dessert && <SectionList sections={meal.dessert} />}
+
+      {/* Lo que se consulta de vez en cuando, en una sola tarjeta de filas plegables. */}
+      <div className="plan-more">
+        {active.notes.length > 0 && (
+          <details>
+            <summary>Indicaciones generales</summary>
+            <div className="plan-more-body">
+              <SectionList sections={active.notes} />
+            </div>
+          </details>
+        )}
+        <details>
+          <summary>Horarios de comidas</summary>
+          <div className="plan-more-body">
+            <MealTimesFields
+              plan={active}
+              times={data.settings?.mealTimes ?? {}}
+              onChange={(mealId, time) => update((current) => setMealTime(current, mealId, time))}
+            />
           </div>
         </details>
-      ))}
-      {active.notes.length > 0 && (
-        <details className="card">
-          <summary>Indicaciones generales</summary>
-          <SectionList sections={active.notes} />
+        <details open={importOpen}>
+          <summary>Cargar plan nuevo</summary>
+          <div className="plan-more-body">
+            <ImportForm importer={importer} onExpired={signOut} />
+            {accountError && (
+              <p className="notice error" role="alert">
+                {accountError}
+              </p>
+            )}
+          </div>
         </details>
-      )}
-
-      <details className="card">
-        <summary>Horarios de comidas</summary>
-        <MealTimesFields
-          plan={active}
-          times={data.settings?.mealTimes ?? {}}
-          onChange={(mealId, time) => update((current) => setMealTime(current, mealId, time))}
-        />
-      </details>
-
-      <section className="card quiet">
-        <h2>Cargar plan nuevo</h2>
-        <ImportForm importer={importer} onExpired={signOut} />
-        {accountError && (
-          <p className="notice error" role="alert">
-            {accountError}
-          </p>
-        )}
-      </section>
+      </div>
 
       {others.length > 0 && (
         <section className="card">

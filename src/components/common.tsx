@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState, type AnimationEvent, type PointerEvent, type TouchEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type AnimationEvent,
+  type PointerEvent,
+  type ReactNode,
+  type TouchEvent,
+} from 'react'
 import type { MealTheme } from '../domain/mealTheme'
 import { sectionHint } from '../domain/parsing'
 import { STATUSES } from '../domain/tracking'
 import type { Section, Status } from '../domain/types'
-import { Icon, StatusIcon } from './icons'
+import { Icon } from './icons'
 
 export const vibrate = () => navigator.vibrate?.(10)
 
@@ -291,11 +299,13 @@ export function useSwipe<T extends HTMLElement>(options: { left?: () => void; ri
  * - `grid`: 2×2 (hoja de detalle).
  * - `compact`: 4 en fila con etiqueta chica (postre).
  * - `inline`: píldoras en fila con ícono y etiqueta (escritorio).
+ * - `row`: las tres en fila, ícono arriba de la etiqueta (comida actual en el celu).
+ * - `icons`: solo íconos redondos, la etiqueta queda para lectores de pantalla (postre en el celu).
  */
 export function StatusChoices(props: {
   label: string
   value?: Status
-  variant: 'primary' | 'grid' | 'compact' | 'inline'
+  variant: 'primary' | 'grid' | 'compact' | 'inline' | 'row' | 'icons'
   onSelect: (status: Status) => void
 }) {
   return (
@@ -311,28 +321,17 @@ export function StatusChoices(props: {
           type="button"
           className={`choice choice-${status.value}`}
           aria-pressed={props.value === status.value}
+          aria-label={props.variant === 'icons' ? status.label : undefined}
           onClick={() => {
             vibrate()
             props.onSelect(status.value)
           }}
         >
           <Icon name={status.value} size={props.variant === 'compact' || props.variant === 'inline' ? 18 : 22} />
-          <span>{status.label}</span>
+          {props.variant !== 'icons' && <span>{status.label}</span>}
         </button>
       ))}
     </div>
-  )
-}
-
-export function Legend() {
-  return (
-    <ul className="legend">
-      {STATUSES.map((status) => (
-        <li key={status.value}>
-          <StatusIcon status={status.value} size={18} /> {status.label}
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -382,13 +381,15 @@ export function PlanOptions({ sections }: { sections: Section[] }) {
 }
 
 export function DateNav(props: {
-  eyebrow: string
+  eyebrow: ReactNode
   title: string
   previous: string
   next: string | null
   unit: string
   /** Avisa antes de navegar con las flechas (para animar el cambio en esa dirección). */
   onNavigate?: (direction: DayDirection) => void
+  /** Acciones de la pantalla (menú, compartir), antes de las flechas. */
+  actions?: ReactNode
 }) {
   return (
     <header className="date-nav">
@@ -397,6 +398,7 @@ export function DateNav(props: {
         <h1>{props.title}</h1>
       </div>
       <div className="date-nav-buttons">
+        {props.actions}
         <a
           className="icon-button"
           href={props.previous}
@@ -421,6 +423,17 @@ export function DateNav(props: {
         )}
       </div>
     </header>
+  )
+}
+
+/** Aro chico de avance (registradas sobre el total). */
+export function ProgressRing({ value }: { value: number }) {
+  const length = 2 * Math.PI * 7
+  return (
+    <svg className="progress-ring" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+      <circle cx="9" cy="9" r="7" />
+      <circle cx="9" cy="9" r="7" strokeDasharray={`${length * value} ${length}`} transform="rotate(-90 9 9)" />
+    </svg>
   )
 }
 

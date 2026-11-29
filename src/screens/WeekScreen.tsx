@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DateNav, Legend, type Notify } from '../components/common'
+import { DateNav, ProgressRing, type Notify } from '../components/common'
 import { Icon, StatusIcon } from '../components/icons'
 import { addDays, formatDay, formatRange, weekDates, weekdayInitial } from '../domain/dates'
 import { STATUSES, statusInfo, weekInsight, weekRows, weekScore } from '../domain/tracking'
@@ -20,19 +20,31 @@ export function WeekScreen({ data, date, today, notify }: { data: AppData; date:
     <>
       <DateNav
         unit="Semana"
-        eyebrow={dates.includes(today) ? 'Esta semana' : 'Semana'}
+        eyebrow={
+          <>
+            {dates.includes(today) ? 'Esta semana' : 'Semana'}
+            <span className="day-count">
+              <ProgressRing value={total.total ? total.marked / total.total : 0} />
+              {total.marked}/{total.total}
+              <span className="sr-only"> registradas</span>
+            </span>
+          </>
+        }
         title={formatRange(dates[0]!, dates[6]!)}
         previous={`#/semana/${addDays(dates[0]!, -7)}`}
         next={next <= today ? `#/semana/${next}` : null}
+        actions={
+          <button type="button" className="icon-button quiet" aria-label="Compartir resumen" onClick={() => setSharing(true)}>
+            <Icon name="share" />
+          </button>
+        }
       />
-      <p className="day-progress">
-        {total.marked} de {total.total} registradas
-      </p>
 
+      {/* Los totales hacen también de referencia de los íconos de la tabla. */}
       <ul className="overview">
         {STATUSES.map((status) => (
           <li key={status.value}>
-            <StatusIcon status={status.value} size={24} />
+            <StatusIcon status={status.value} size={22} />
             <b>{total.counts[status.value]}</b>
             <span>{status.label}</span>
           </li>
@@ -91,13 +103,7 @@ export function WeekScreen({ data, date, today, notify }: { data: AppData; date:
           </tbody>
         </table>
       </div>
-      <Legend />
       <p className="hint">Lo que queda vacío cuenta como "no la hice" y no entra en el cumplimiento.</p>
-
-      <button type="button" className="button block" onClick={() => setSharing(true)}>
-        <Icon name="share" size={18} />
-        Compartir resumen
-      </button>
       {sharing && <ShareSheet data={data} week={dates} today={today} notify={notify} onClose={() => setSharing(false)} />}
     </>
   )

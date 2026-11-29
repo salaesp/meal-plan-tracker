@@ -59,6 +59,7 @@ const PATHS = {
   right: <path d="M9 5l7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3.5} />,
   share: <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />,
   file: <path d="M6 3h8l5 5v13H6zM14 3v5h5" />,
   person: (
