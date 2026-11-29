@@ -101,6 +101,21 @@ export async function disableReminders(): Promise<string | null> {
   return null
 }
 
+/** Manda ya un aviso de prueba a este dispositivo. Devuelve un mensaje de error, o `null`. */
+export async function sendTestReminder(): Promise<string | null> {
+  const registration = await navigator.serviceWorker.ready
+  const subscription = await registration.pushManager.getSubscription()
+  if (!subscription) return 'Este dispositivo no tiene recordatorios activos. Apagalos y volvé a activarlos.'
+  const response = await fetch('/api/push/test', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ endpoint: subscription.endpoint }),
+  }).catch(() => null)
+  if (!response) return 'No hay conexión. Probá de nuevo.'
+  if (!response.ok) return `No se pudo mandar la prueba (${await serverError(response)}).`
+  return null
+}
+
 /** Preferencias guardadas, solo si el dispositivo sigue suscripto. */
 export async function currentPrefs(): Promise<ReminderPrefs | null> {
   if (pushSupport() !== 'ok') return null

@@ -1984,6 +1984,10 @@ fieldset textarea {
   outline: none;
 }
 
+.reminders-test {
+  margin-top: 0.75rem;
+}
+
 /* ---------- Navegación inferior ---------- */
 
 .tabs {

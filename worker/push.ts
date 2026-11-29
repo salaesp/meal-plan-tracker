@@ -10,7 +10,7 @@ import { applyStatus, planForDate } from '../src/domain/tracking'
 import type { Status } from '../src/domain/types'
 import { parseData } from '../src/store/storage'
 import { jsonError, type D1 } from './auth'
-import { isPushEndpoint, sendPush, type VapidKeys } from './webpush'
+import { deliverPush, isPushEndpoint, type VapidKeys } from './webpush'
 
 export interface PushEnv {
   DB?: D1
@@ -127,6 +127,48 @@ export async function handleUnsubscribe(request: Request, env: PushEnv, userId: 
   return Response.json({ ok: true }, { headers: noStore })
 }
 
+/**
+ * POST /api/push/test — manda ya un aviso de prueba a este dispositivo, sin las
+ * reglas de cuándo corresponde avisar. Si falla, devuelve lo que respondió el
+ * servicio de push.
+ */
+export async function handleTest(request: Request, env: PushEnv, userId: string, fetcher: typeof fetch = fetch): Promise<Response> {
+  if (!env.DB) return jsonError(500, 'Falta la base de datos.')
+  if (!sameOrigin(request)) return jsonError(403, 'Origen no permitido.')
+  const vapid = vapidKeys(env)
+  if (!vapid) return jsonError(503, 'Los recordatorios no están configurados en el servidor.')
+  const body = await readJson(request)
+  if (typeof body?.endpoint !== 'string') return jsonError(400, 'Datos inválidos.')
+  const row = (await env.DB.prepare('select endpoint, p256dh, auth, time_zone from push_subscription where endpoint = ? and user_id = ?')
+    .bind(body.endpoint, userId)
+    .first()) as Pick<SubscriptionRow, 'endpoint' | 'p256dh' | 'auth' | 'time_zone'> | null
+  if (!row) return jsonError(404, 'El servidor no tiene registrado este dispositivo. Apagá y volvé a activar los recordatorios.')
+  const { date } = localNow(row.time_zone, Date.now())
+  const message = {
+    key: 'prueba',
+    date,
+    title: 'Recordatorio de prueba',
+    body: 'Si ves esto, los recordatorios llegan a este dispositivo.',
+    url: '#/',
+  }
+  let outcome
+  try {
+    outcome = await deliverPush(row, message, vapid, fetcher)
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    console.error('push', reason)
+    return jsonError(502, `No se pudo mandar: ${reason}`)
+  }
+  if (outcome.result === 'sent') return Response.json({ ok: true }, { headers: noStore })
+  const detail = `${outcome.status}${outcome.detail ? `: ${outcome.detail}` : ''}`
+  console.error('push', `prueba rechazada (${detail})`)
+  if (outcome.result === 'gone') {
+    await env.DB.prepare('delete from push_subscription where endpoint = ?').bind(row.endpoint).run()
+    return jsonError(410, `La suscripción de este dispositivo venció (${detail}). Volvé a activar los recordatorios.`)
+  }
+  return jsonError(502, `El servicio de push rechazó el envío (${detail}).`)
+}
+
 const MARKABLE: readonly Status[] = ['done', 'partial', 'failed']
 
 /** POST /api/push/mark — marcar una comida con los botones de la notificación. */
@@ -190,13 +232,14 @@ export async function runReminders(env: PushEnv, now = Date.now(), fetcher: type
     const reminder = dueReminder(data, date, hour, { mode: row.mode, dayEnd: row.day_end }, sent)
     if (!reminder) continue
 
-    let result
+    let outcome
     try {
-      result = await sendPush(row, reminder, vapid, fetcher)
+      outcome = await deliverPush(row, reminder, vapid, fetcher)
     } catch (error) {
       console.error('push', error instanceof Error ? error.message : error)
       continue
     }
+    const { result } = outcome
     if (result === 'gone') {
       await env.DB.prepare('delete from push_subscription where endpoint = ?').bind(row.endpoint).run()
     } else if (result === 'sent') {
@@ -205,7 +248,7 @@ export async function runReminders(env: PushEnv, now = Date.now(), fetcher: type
         .bind(date, [...sent, reminder.key].join(','), row.endpoint)
         .run()
     } else {
-      console.error('push', 'el servicio de push rechazó el envío')
+      console.error('push', `el servicio de push rechazó el envío (${outcome.status}${outcome.detail ? `: ${outcome.detail}` : ''})`)
     }
   }
   return sentCount

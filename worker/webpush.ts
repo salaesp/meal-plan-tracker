@@ -139,16 +139,21 @@ export async function vapidAuthorization(endpoint: string, vapid: VapidKeys, now
 
 export type PushResult = 'sent' | 'gone' | 'failed'
 
-/**
- * Manda un mensaje. `gone`: la suscripción ya no existe (404/410) y hay que
- * borrarla.
- */
-export async function sendPush(
+export interface PushOutcome {
+  result: PushResult
+  /** Código HTTP del servicio de push. */
+  status: number
+  /** Lo que respondió el servicio cuando no aceptó el envío (recortado), para diagnosticar. */
+  detail?: string
+}
+
+/** Manda un mensaje y devuelve qué respondió el servicio de push. */
+export async function deliverPush(
   subscription: PushSubscriptionKeys,
   message: unknown,
   vapid: VapidKeys,
   fetcher: typeof fetch = fetch,
-): Promise<PushResult> {
+): Promise<PushOutcome> {
   const body = await encryptPayload(subscription, encoder.encode(JSON.stringify(message)))
   const response = await fetcher(subscription.endpoint, {
     method: 'POST',
@@ -162,8 +167,23 @@ export async function sendPush(
     },
     body,
   })
-  if (response.status === 404 || response.status === 410) return 'gone'
-  return response.ok ? 'sent' : 'failed'
+  if (response.ok) return { result: 'sent', status: response.status }
+  const detail = (await response.text().catch(() => '')).trim().slice(0, 300) || undefined
+  const result = response.status === 404 || response.status === 410 ? 'gone' : 'failed'
+  return { result, status: response.status, ...(detail ? { detail } : {}) }
+}
+
+/**
+ * Manda un mensaje. `gone`: la suscripción ya no existe (404/410) y hay que
+ * borrarla.
+ */
+export async function sendPush(
+  subscription: PushSubscriptionKeys,
+  message: unknown,
+  vapid: VapidKeys,
+  fetcher: typeof fetch = fetch,
+): Promise<PushResult> {
+  return (await deliverPush(subscription, message, vapid, fetcher)).result
 }
 
 /** Servicios de push de los navegadores. Evita que la API mande pedidos a cualquier URL. */

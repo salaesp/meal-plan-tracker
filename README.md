@@ -72,6 +72,9 @@ Para activarlos: `pnpm push:keys` y cargar `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_K
 (`wrangler secret put`) o en `.dev.vars`. `VAPID_SUBJECT` es opcional (por defecto, la URL de la
 app). Si se cambian las claves, cada dispositivo tiene que volver a activarlos.
 
+Para diagnosticar, Ajustes → Recordatorios → **Mandar una de prueba** envía un aviso al instante,
+sin las reglas de cuándo corresponde; si el servicio de push lo rechaza, muestra su respuesta.
+
 ## Actualizaciones
 
 Cada build publica `/version.json` (commit + fecha) y lleva esa misma versión adentro. La app

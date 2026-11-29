@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { authOptions, type D1 } from '../worker/auth'
 import worker, { type Env } from '../worker/index'
-import { runReminders } from '../worker/push'
+import { handleTest, runReminders } from '../worker/push'
 import { readCachedUser, resolveAuth } from '../src/auth/state'
 import { addSupplement, supplementsFor, toggleTrained } from '../src/domain/tracking'
 import { initialData, parseData } from '../src/store/storage'
@@ -324,6 +324,29 @@ describe('recordatorios', () => {
     const response = await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://fcm.googleapis.com/fcm/send/m'), ...prefs }, broken)
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ error: 'Falta aplicar la migración de recordatorios en la base.' })
+  })
+
+  it('manda un aviso de prueba y, si el servicio lo rechaza, dice qué respondió', async () => {
+    const environment = await withVapid()
+    const { user, headers } = await login('push6@example.com')
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/test'
+    await send('/api/push/subscription', headers, 'PUT', { subscription: subscription(endpoint), ...prefs })
+    const test = (status: number, text = '', target = endpoint) =>
+      handleTest(
+        new Request(`${ORIGIN}/api/push/test`, { method: 'POST', body: JSON.stringify({ endpoint: target }) }),
+        environment,
+        user.id,
+        (async () => new Response(text, { status })) as unknown as typeof fetch,
+      )
+
+    expect((await test(201)).status).toBe(200)
+    const rejected = await test(403, 'invalid JWT provided')
+    expect(rejected.status).toBe(502)
+    expect(await rejected.json()).toEqual({ error: 'El servicio de push rechazó el envío (403: invalid JWT provided).' })
+    expect((await test(201, '', 'https://fcm.googleapis.com/fcm/send/ajeno')).status).toBe(404)
+    expect((await test(410)).status).toBe(410)
+    expect(await env.DB!.prepare('select 1 from push_subscription where endpoint = ?').bind(endpoint).first()).toBeNull()
+    expect((await callApi('/api/push/test', headers, env)).status).toBe(503)
   })
 
   it('al apagar se borra la suscripción del dispositivo', async () => {

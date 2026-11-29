@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_DAY_END, type ReminderMode } from '../domain/reminders'
-import { currentPrefs, disableReminders, enableReminders, pushSupport } from '../store/push'
+import { currentPrefs, disableReminders, enableReminders, pushSupport, sendTestReminder } from '../store/push'
 
 type Choice = ReminderMode | 'off'
 
@@ -30,6 +30,7 @@ export function RemindersSettings() {
   const [dayEnd, setDayEnd] = useState(DEFAULT_DAY_END)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [testNote, setTestNote] = useState('')
 
   useEffect(() => {
     let active = true
@@ -46,6 +47,7 @@ export function RemindersSettings() {
   const save = async (nextChoice: Choice, nextDayEnd: string) => {
     setBusy(true)
     setMessage('')
+    setTestNote('')
     const error =
       nextChoice === 'off' ? await disableReminders() : await enableReminders({ mode: nextChoice, dayEnd: nextDayEnd })
     setBusy(false)
@@ -55,6 +57,16 @@ export function RemindersSettings() {
     }
     setChoice(nextChoice)
     setDayEnd(nextDayEnd)
+  }
+
+  const test = async () => {
+    setBusy(true)
+    setMessage('')
+    setTestNote('')
+    const error = await sendTestReminder()
+    setBusy(false)
+    if (error) setMessage(error)
+    else setTestNote('Enviado. Tendría que llegar en unos segundos; si no llega, revisá los permisos de notificaciones del teléfono.')
   }
 
   const selected = CHOICES.find((entry) => entry.value === choice)!
@@ -92,6 +104,16 @@ export function RemindersSettings() {
                 ))}
               </select>
             </label>
+          )}
+          {choice !== 'off' && (
+            <button type="button" className="chip reminders-test" disabled={busy} onClick={() => void test()}>
+              Mandar una de prueba
+            </button>
+          )}
+          {testNote && (
+            <p className="notice" role="status">
+              {testNote}
+            </p>
           )}
           {message && (
             <p className="notice error" role="alert">

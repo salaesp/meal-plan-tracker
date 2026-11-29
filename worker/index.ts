@@ -8,7 +8,7 @@
 import { ConfigError, createAuth, jsonError, type AuthEnv } from './auth'
 import { handleGetData, handlePutData } from './data'
 import { handleParsePlan, type Ai } from './parse-plan'
-import { handleMark, handlePushKey, handleSubscribe, handleUnsubscribe, runReminders, type PushEnv } from './push'
+import { handleMark, handlePushKey, handleSubscribe, handleTest, handleUnsubscribe, runReminders, type PushEnv } from './push'
 
 export interface Env extends AuthEnv, PushEnv {
   AI?: Ai
@@ -26,6 +26,7 @@ const routes: Record<string, Partial<Record<string, Route>>> = {
   '/api/push/key': { GET: async (_request, env) => handlePushKey(env) },
   '/api/push/subscription': { PUT: handleSubscribe, DELETE: handleUnsubscribe },
   '/api/push/mark': { POST: handleMark },
+  '/api/push/test': { POST: (request, env, userId) => handleTest(request, env, userId) },
 }
 
 async function handleApi(request: Request, env: Env, path: string): Promise<Response> {
