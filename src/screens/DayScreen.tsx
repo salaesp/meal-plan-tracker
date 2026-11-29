@@ -414,8 +414,11 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
   const { date, log, update } = props
   const format = (ml: number) => (ml / 1000).toLocaleString('es-AR')
   const targetMl = props.liters * 1000
-  const glasses = Math.ceil(targetMl / WATER_STEP_ML)
+  const goalGlasses = Math.ceil(targetMl / WATER_STEP_ML)
+  // Si tomaste más que la meta, aparecen vasos extra para que se vea lo cargado.
+  const glasses = Math.max(goalGlasses, Math.ceil(log.waterMl / WATER_STEP_ML))
   const remaining = Math.max(0, targetMl - log.waterMl)
+  const extra = Math.max(0, log.waterMl - targetMl)
   const add = (deltaMl: number) => update((current) => changeWater(current, date, deltaMl))
   return (
     <section className="habit habit-agua" aria-labelledby={`agua-${date}`}>
@@ -425,7 +428,13 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
         </span>
         <div className="habit-title">
           <h3 id={`agua-${date}`} className="habit-name">Agua</h3>
-          <p className="habit-sub">{remaining > 0 ? `Te faltan ${format(remaining)} L` : 'Llegaste a la meta'}</p>
+          <p className="habit-sub">
+            {remaining > 0
+              ? `Te faltan ${format(remaining)} L`
+              : extra > 0
+                ? `Llegaste a la meta (+${format(extra)} L)`
+                : 'Llegaste a la meta'}
+          </p>
         </div>
         <span className="habit-amount">
           {format(log.waterMl)} <small>/ {format(targetMl)} L</small>
@@ -442,7 +451,7 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
               <button
                 key={index}
                 type="button"
-                className={full ? 'glass full' : 'glass'}
+                className={['glass', full && 'full', index >= goalGlasses && 'extra'].filter(Boolean).join(' ')}
                 aria-pressed={full}
                 aria-label={`Marcar ${format(target)} L`}
                 onClick={() => add(target - log.waterMl)}

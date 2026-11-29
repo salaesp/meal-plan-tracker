@@ -1110,6 +1110,15 @@ li.current .status-icon.is-empty {
   transform: scaleY(1);
 }
 
+/* Vasos por encima de la meta del plan. */
+.glass.extra {
+  border-style: dashed;
+}
+
+.glass.extra::after {
+  opacity: 0.6;
+}
+
 /* ---------- Agua y entrenamiento: secciones propias, con color e ícono como las comidas ---------- */
 
 .habits {
