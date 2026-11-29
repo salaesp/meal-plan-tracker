@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useCloseOnBack, type Notify } from '../components/common'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCloseOnBack, useSheetDismiss, type Notify } from '../components/common'
 import { Icon } from '../components/icons'
 import { summaryCardImage } from '../components/summaryCard'
 import { addDays } from '../domain/dates'
@@ -26,6 +26,8 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
   const [failed, setFailed] = useState(false)
   const [manual, setManual] = useState(false)
   useCloseOnBack(onClose)
+  const panel = useRef<HTMLDivElement>(null)
+  useSheetDismiss(panel, onClose)
 
   const [from, to] = useMemo((): [string, string] => {
     if (period === 'week') return [week[0]!, week[6]! < today ? week[6]! : today]
@@ -99,6 +101,7 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={panel}
         className="sheet share-sheet"
         role="dialog"
         aria-modal="true"
@@ -140,6 +143,9 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
           )}
         </div>
         {empty && <p className="hint">No hay comidas registradas en este período.</p>}
+        {!summary.training.goal && (
+          <p className="hint">Para ver si cumplís tu objetivo de entrenamiento, cargalo en Ajustes → Objetivos.</p>
+        )}
 
         <div className="sheet-footer share-actions">
           <button type="button" className="button block" onClick={shareImage} disabled={!image || failed || empty}>
