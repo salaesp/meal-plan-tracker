@@ -82,6 +82,17 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
               value={log.items[dessertKey(meal.id)]?.status}
               onSelect={(s) => onMark(dessertKey(meal.id), s)}
             />
+            <textarea
+              value={log.items[dessertKey(meal.id)]?.note ?? ''}
+              onChange={(event) => {
+                const note = event.target.value
+                update((current) => setItem(current, date, dessertKey(meal.id), { note }))
+              }}
+              placeholder="Nota del postre (opcional)"
+              aria-label="Nota del postre"
+              rows={1}
+              maxLength={500}
+            />
           </>
         )}
 
@@ -122,8 +133,8 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
             const note = event.target.value
             update((current) => setItem(current, date, meal.id, { note }))
           }}
-          placeholder="Nota (opcional)"
-          aria-label="Nota"
+          placeholder={meal.dessert ? 'Nota de la comida (opcional)' : 'Nota (opcional)'}
+          aria-label={meal.dessert ? 'Nota de la comida' : 'Nota'}
           rows={2}
           maxLength={500}
         />

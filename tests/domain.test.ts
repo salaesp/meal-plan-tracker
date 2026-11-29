@@ -21,6 +21,7 @@ import {
   planForDate,
   removeSupplement,
   restoreDay,
+  dessertKey,
   setCombined,
   setItem,
   setMealTime,
@@ -306,6 +307,15 @@ describe('registro diario', () => {
     expect(summary).toContain('Cena: distinto — [afuera]')
     expect(summary).toContain('Algo más: 18:30 pizza')
     expect(summary).not.toContain('Vie 27/11')
+  })
+
+  it('guarda y resume la nota del postre aparte de la comida', () => {
+    let data = setItem(initialData(), date, 'almuerzo', { note: 'mitad de arroz' })
+    data = setItem(data, date, dessertKey('almuerzo'), { note: 'flan en vez de fruta' })
+    expect(data.days[date]?.items.almuerzo?.note).toBe('mitad de arroz')
+    const summary = weekSummary(data, [date], date)
+    expect(summary).toContain('Almuerzo: no la hice — mitad de arroz')
+    expect(summary).toContain('Postre (Almuerzo): no la hice — flan en vez de fruta')
   })
 })
 

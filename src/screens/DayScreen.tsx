@@ -352,8 +352,9 @@ interface RowProps {
 function DayRow({ meal, log, current, onOpen, onLong }: RowProps & { current: boolean }) {
   const press = useLongPress(onLong)
   const entry = log.items[meal.id]
-  const dessert = log.items[dessertKey(meal.id)]?.status
-  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
+  const dessert = dessertEntry?.status
+  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
   const theme = mealTheme(meal)
   return (
     <button type="button" className="day-row" onClick={onOpen} {...press}>

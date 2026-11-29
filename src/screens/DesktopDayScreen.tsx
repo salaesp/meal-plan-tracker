@@ -216,7 +216,8 @@ function MealCard(props: {
   const { meal, log, date, update } = props
   const entry = log.items[meal.id]
   const theme = mealTheme(meal)
-  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
+  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
   return (
     <article className={props.current ? 'desk-meal current' : 'desk-meal'}>
       <div className="desk-meal-row">
@@ -288,6 +289,19 @@ function MealCard(props: {
             rows={2}
             maxLength={500}
           />
+          {meal.dessert && (
+            <textarea
+              value={dessertEntry?.note ?? ''}
+              onChange={(event) => {
+                const note = event.target.value
+                update((current) => setItem(current, date, dessertKey(meal.id), { note }))
+              }}
+              placeholder="Nota del postre (opcional)"
+              aria-label={`Nota del postre de ${meal.name.toLowerCase()}`}
+              rows={1}
+              maxLength={500}
+            />
+          )}
         </div>
       )}
     </article>
