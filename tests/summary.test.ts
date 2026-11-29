@@ -52,6 +52,12 @@ describe('resumen del período', () => {
     })
   })
 
+  it('sin objetivo muestra cuántos por semana', () => {
+    const data = train(base(), [MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 7), addDays(MONDAY, 9), addDays(MONDAY, 11)])
+    const summary = periodSummary(data, MONDAY, addDays(MONDAY, 13))
+    expect(trainingCopy(summary.training)).toEqual({ value: '2 a 3', label: 'entrenos por semana', weeks: [] })
+  })
+
   it('dentro de una semana compara contra el objetivo', () => {
     const data = train(setTrainingGoal(base(), 3), [MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 3)])
     const summary = periodSummary(data, MONDAY, addDays(MONDAY, 4))

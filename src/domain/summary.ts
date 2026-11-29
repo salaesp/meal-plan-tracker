@@ -160,7 +160,18 @@ export function cardCopy(summary: PeriodSummary, range: string): CardCopy {
 
 export function trainingCopy({ goal, count, singleWeek, weeks }: TrainingSummary): CardCopy['training'] {
   const times = (n: number) => (n === 1 ? 'entrenamiento' : 'entrenamientos')
-  if (!goal) return { value: String(count), label: times(count), weeks: [] }
+  if (!goal) {
+    // Sin objetivo: cuántos por semana, contando solo semanas completas.
+    if (singleWeek || !weeks.length) return { value: String(count), label: times(count), weeks: [] }
+    const counts = weeks.map((week) => week.count)
+    const low = Math.min(...counts)
+    const high = Math.max(...counts)
+    return {
+      value: low === high ? String(low) : `${low} a ${high}`,
+      label: `${high === 1 ? 'entreno' : 'entrenos'} por semana`,
+      weeks: [],
+    }
+  }
   if (singleWeek) {
     return { value: `${count}/${goal}`, label: count >= goal ? 'entrenos · objetivo cumplido' : 'entrenos en la semana', weeks: [] }
   }

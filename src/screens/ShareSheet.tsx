@@ -140,6 +140,9 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
           )}
         </div>
         {empty && <p className="hint">No hay comidas registradas en este período.</p>}
+        {!summary.training.goal && (
+          <p className="hint">Para ver si cumplís tu objetivo de entrenamiento, cargalo en Ajustes → Objetivos.</p>
+        )}
 
         <div className="sheet-footer share-actions">
           <button type="button" className="button block" onClick={shareImage} disabled={!image || failed || empty}>
