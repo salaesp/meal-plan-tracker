@@ -62,7 +62,9 @@ describe('resumen del período', () => {
     const data = train(setTrainingGoal(base(), 3), [MONDAY, addDays(MONDAY, 2), addDays(MONDAY, 3)])
     const summary = periodSummary(data, MONDAY, addDays(MONDAY, 4))
     expect(summary.training.singleWeek).toBe(true)
-    expect(trainingCopy(summary.training).label).toBe('entrenos · objetivo cumplido')
+    expect(trainingCopy(summary.training)).toEqual({ value: '3', label: 'entrenos · cumpliste el objetivo de 3', weeks: [] })
+    expect(trainingCopy({ ...summary.training, count: 5, goal: 4 }).value).toBe('5')
+    expect(trainingCopy({ ...summary.training, count: 2 })).toEqual({ value: '2 de 3', label: 'entrenos de la semana', weeks: [] })
     expect(trainingCopy({ ...summary.training, goal: 0 })).toEqual({ value: '3', label: 'entrenamientos', weeks: [] })
   })
 
