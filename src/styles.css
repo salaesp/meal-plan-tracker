@@ -1880,6 +1880,13 @@ button.supplement:active {
   background: var(--surface);
 }
 
+/* Sin esto, el fondo de la tarjeta le gana al del estado marcado y queda texto oscuro sobre fondo oscuro. */
+.sheet-card .choice[aria-pressed='true'],
+.sheet .sheet-card .choice[aria-pressed='true'] {
+  background: var(--status);
+  color: var(--on-status);
+}
+
 .sheet-row-label {
   padding: 0 0.25rem;
   font-size: 0.875rem;
