@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnimationEvent, type PointerEvent, type TouchEvent } from 'react'
+import { useEffect, useRef, useState, type AnimationEvent, type PointerEvent, type RefObject, type TouchEvent } from 'react'
 import type { MealTheme } from '../domain/mealTheme'
 import { sectionHint } from '../domain/parsing'
 import { STATUSES } from '../domain/tracking'
@@ -468,4 +468,136 @@ export function Toast({ toast, onDismiss }: { toast: ToastMessage | null; onDism
       )}
     </div>
   )
+}
+
+const SHEET_CLOSE_DISTANCE = 110
+
+/**
+ * Cerrar una hoja inferior arrastrándola hacia abajo. La hoja sigue al dedo y el fondo se aclara;
+ * al soltar pasado el umbral (o con un tirón rápido) sale por abajo y llama a `onClose`, si no
+ * vuelve a su lugar. Solo arranca si el contenido está arriba de todo (si no, el gesto es scroll),
+ * no desde un campo de texto, y solo cuando la hoja está pegada abajo (en escritorio Ajustes es
+ * un panel flotante y no se arrastra).
+ */
+export function useSheetDismiss<T extends HTMLElement>(ref: RefObject<T | null>, onClose: () => void) {
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const sheet = ref.current
+    if (!sheet) return
+    const backdrop = sheet.parentElement
+    let gesture: {
+      x: number
+      y: number
+      axis: 'x' | 'y' | null
+      dy: number
+      last: { y: number; t: number }
+      velocity: number
+    } | null = null
+    let leaving = false
+
+    const place = (offset: number, transition = '') => {
+      sheet.style.transition = transition
+      sheet.style.transform = offset ? `translate3d(0, ${offset}px, 0)` : ''
+      sheet.style.willChange = offset && !transition ? 'transform' : ''
+      if (backdrop) {
+        backdrop.style.transition = transition ? transition.replace('transform', 'background-color') : ''
+        const progress = Math.min(1, offset / Math.max(1, sheet.offsetHeight))
+        backdrop.style.backgroundColor = offset
+          ? `color-mix(in srgb, var(--backdrop) ${Math.round((1 - progress) * 100)}%, transparent)`
+          : ''
+      }
+    }
+    const springBack = () => place(0, 'transform 280ms cubic-bezier(0.34, 1.3, 0.64, 1)')
+
+    const onStart = (event: globalThis.TouchEvent) => {
+      gesture = null
+      const touch = event.touches[0]
+      const target = event.target as HTMLElement
+      if (leaving || !touch || event.touches.length !== 1) return
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (sheet.scrollTop > 0) return
+      if (sheet.getBoundingClientRect().bottom < window.innerHeight - 2) return
+      gesture = {
+        x: touch.clientX,
+        y: touch.clientY,
+        axis: null,
+        dy: 0,
+        last: { y: touch.clientY, t: event.timeStamp },
+        velocity: 0,
+      }
+    }
+
+    const onMove = (event: globalThis.TouchEvent) => {
+      const current = gesture
+      const touch = event.touches[0]
+      if (!current || !touch) return
+      if (event.touches.length !== 1) {
+        gesture = null
+        springBack()
+        return
+      }
+      const dx = touch.clientX - current.x
+      const dy = touch.clientY - current.y
+      if (!current.axis) {
+        if (Math.hypot(dx, dy) < 8) return
+        // Solo hacia abajo y mayormente vertical; hacia arriba es scroll normal.
+        if (dy <= 0 || Math.abs(dy) < Math.abs(dx) * 1.2 || sheet.scrollTop > 0) {
+          gesture = null
+          return
+        }
+        current.axis = 'y'
+      }
+      // Que el navegador no haga scroll ni rebote mientras se arrastra la hoja.
+      if (event.cancelable) event.preventDefault()
+      const dt = event.timeStamp - current.last.t
+      if (dt > 0) current.velocity = (touch.clientY - current.last.y) / dt
+      current.last = { y: touch.clientY, t: event.timeStamp }
+      current.dy = Math.max(0, dy)
+      place(current.dy)
+    }
+
+    const onEnd = () => {
+      const current = gesture
+      gesture = null
+      if (!current || current.axis !== 'y') return
+      const { dy, velocity } = current
+      const flick = dy >= 30 && velocity >= 0.4
+      if (dy < SHEET_CLOSE_DISTANCE && !flick) {
+        springBack()
+        return
+      }
+      if (reducedMotion()) {
+        place(0)
+        closeRef.current()
+        return
+      }
+      leaving = true
+      place(sheet.offsetHeight + 40, 'transform 200ms cubic-bezier(0.4, 0, 1, 1)')
+      setTimeout(() => {
+        closeRef.current()
+        // Si la hoja sigue montada (no se cerró), que vuelva a verse.
+        setTimeout(() => {
+          leaving = false
+          if (sheet.isConnected) place(0)
+        }, 300)
+      }, 190)
+    }
+
+    const onCancel = () => {
+      if (gesture?.axis === 'y') springBack()
+      gesture = null
+    }
+
+    sheet.addEventListener('touchstart', onStart, { passive: true })
+    sheet.addEventListener('touchmove', onMove, { passive: false })
+    sheet.addEventListener('touchend', onEnd)
+    sheet.addEventListener('touchcancel', onCancel)
+    return () => {
+      sheet.removeEventListener('touchstart', onStart)
+      sheet.removeEventListener('touchmove', onMove)
+      sheet.removeEventListener('touchend', onEnd)
+      sheet.removeEventListener('touchcancel', onCancel)
+    }
+  }, [ref])
 }

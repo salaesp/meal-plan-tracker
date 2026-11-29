@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MealBadge, PlanOptions, StatusChoices } from '../components/common'
+import { MealBadge, PlanOptions, StatusChoices, useSheetDismiss } from '../components/common'
 import { Icon } from '../components/icons'
 import { formatDay } from '../domain/dates'
 import { mealTheme } from '../domain/mealTheme'
@@ -21,6 +21,7 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  useSheetDismiss(panel, onClose)
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
