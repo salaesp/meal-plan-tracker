@@ -71,76 +71,107 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </header>
         </div>
 
-        <StatusChoices variant="grid" label={`Cómo fue ${meal.name}`} value={entry?.status} onSelect={(s) => onMark(meal.id, s)} />
-
-        {meal.dessert && (
-          <>
-            <h3 className="sheet-label">Postre</h3>
+        <section className="sheet-section" aria-labelledby="sheet-status">
+          <h3 id="sheet-status" className="sheet-label">
+            Cómo fue
+          </h3>
+          <div className="sheet-card">
+            {meal.dessert && <span className="sheet-row-label">{meal.name}</span>}
             <StatusChoices
-              variant="compact"
-              label="Cómo fue el postre"
-              value={log.items[dessertKey(meal.id)]?.status}
-              onSelect={(s) => onMark(dessertKey(meal.id), s)}
+              variant="grid"
+              label={`Cómo fue ${meal.name}`}
+              value={entry?.status}
+              onSelect={(s) => onMark(meal.id, s)}
             />
+            {meal.dessert && (
+              <>
+                <span className="sheet-row-label">Postre</span>
+                <StatusChoices
+                  variant="compact"
+                  label="Cómo fue el postre"
+                  value={log.items[dessertKey(meal.id)]?.status}
+                  onSelect={(s) => onMark(dessertKey(meal.id), s)}
+                />
+              </>
+            )}
+            {meal.kind === 'snack' && otherSnacks > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={entry?.combined ?? false}
+                  onChange={(event) => update((current) => setCombined(current, date, meal.id, event.target.checked))}
+                />
+                La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
+              </label>
+            )}
+          </div>
+        </section>
+
+        <section className="sheet-section" aria-labelledby="sheet-context">
+          <h3 id="sheet-context" className="sheet-label">
+            Contexto <small>opcional</small>
+          </h3>
+          <div className="sheet-card context-card">
+            {CONTEXT_GROUPS.map((group) => (
+              <div className="context-row" role="group" aria-label={group.label} key={group.id}>
+                <span>{group.label}</span>
+                <div className="segmented">
+                  {group.options.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={entry?.context?.[group.id] === option}
+                      onClick={() => update((current) => toggleContext(current, date, meal.id, group.id, option))}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="sheet-section" aria-labelledby="sheet-notes">
+          <h3 id="sheet-notes" className="sheet-label">
+            {meal.dessert ? 'Notas' : 'Nota'} <small>opcional</small>
+          </h3>
+          <div className="notes-stack">
             <textarea
-              value={log.items[dessertKey(meal.id)]?.note ?? ''}
+              value={entry?.note ?? ''}
               onChange={(event) => {
                 const note = event.target.value
-                update((current) => setItem(current, date, dessertKey(meal.id), { note }))
+                update((current) => setItem(current, date, meal.id, { note }))
               }}
-              placeholder="Nota del postre (opcional)"
-              aria-label="Nota del postre"
-              rows={1}
+              placeholder={meal.dessert ? `Sobre ${meal.name.toLowerCase()}…` : 'Algo para recordar…'}
+              aria-label={meal.dessert ? `Nota de ${meal.name.toLowerCase()}` : 'Nota'}
+              rows={2}
               maxLength={500}
             />
-          </>
-        )}
-
-        {meal.kind === 'snack' && otherSnacks > 0 && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={entry?.combined ?? false}
-              onChange={(event) => update((current) => setCombined(current, date, meal.id, event.target.checked))}
-            />
-            La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
-          </label>
-        )}
-
-        <h3 className="sheet-label">Contexto (opcional)</h3>
-        {CONTEXT_GROUPS.map((group) => (
-          <div className="chip-group" role="group" aria-label={group.label} key={group.id}>
-            <span>{group.label}</span>
-            <div className="chips">
-              {group.options.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className="chip"
-                  aria-pressed={entry?.context?.[group.id] === option}
-                  onClick={() => update((current) => toggleContext(current, date, meal.id, group.id, option))}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
+            {meal.dessert && (
+              <textarea
+                value={log.items[dessertKey(meal.id)]?.note ?? ''}
+                onChange={(event) => {
+                  const note = event.target.value
+                  update((current) => setItem(current, date, dessertKey(meal.id), { note }))
+                }}
+                placeholder="Sobre el postre…"
+                aria-label="Nota del postre"
+                rows={1}
+                maxLength={500}
+              />
+            )}
           </div>
-        ))}
+        </section>
 
-        <textarea
-          value={entry?.note ?? ''}
-          onChange={(event) => {
-            const note = event.target.value
-            update((current) => setItem(current, date, meal.id, { note }))
-          }}
-          placeholder={meal.dessert ? 'Nota de la comida (opcional)' : 'Nota (opcional)'}
-          aria-label={meal.dessert ? 'Nota de la comida' : 'Nota'}
-          rows={2}
-          maxLength={500}
-        />
-
-        <h3 className="sheet-label">Opciones del plan</h3>
-        <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
+        <section className="sheet-section" aria-labelledby="sheet-plan">
+          <h3 id="sheet-plan" className="sheet-label">
+            Opciones del plan
+          </h3>
+          <div className="sheet-card plan-card">
+            <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
+          </div>
+        </section>
 
         <div className="sheet-footer">
           <button type="button" className="button block" onClick={onClose}>
