@@ -18,11 +18,13 @@ interface Props {
   /** Reemplaza todos los datos, también en la base. */
   replace: (data: AppData) => void
   today: string
+  /** Abre la hoja para compartir el resumen con la nutricionista. */
+  onShare: () => void
   onClose: () => void
 }
 
-/** Ajustes de la cuenta: quién entró, objetivos, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
-export function SettingsSheet({ account, data, update, replace, today, onClose }: Props) {
+/** Ajustes de la cuenta: quién entró, objetivos, resumen para la nutricionista, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
+export function SettingsSheet({ account, data, update, replace, today, onShare, onClose }: Props) {
   const [backupMessage, setBackupMessage] = useState('')
   const [accountError, setAccountError] = useState('')
   const panel = useRef<HTMLDivElement>(null)
@@ -109,6 +111,19 @@ export function SettingsSheet({ account, data, update, replace, today, onClose }
         </section>
 
         <TrainingGoal goal={trainingGoal(data)} onChange={(goal) => update((current) => setTrainingGoal(current, goal))} />
+
+        <h3 className="sheet-label">Para tu nutricionista</h3>
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={onShare}>
+              <Icon name="share" />
+              <span>
+                Compartir resumen
+                <small>Una imagen o un texto con la semana, el mes o el período que elijas</small>
+              </span>
+            </button>
+          </li>
+        </ul>
 
         <h3 className="sheet-label">Tus datos</h3>
         <p className="hint">

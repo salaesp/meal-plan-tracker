@@ -3,7 +3,7 @@ import type { Account } from './auth/AuthGate'
 import { DESKTOP_QUERY, Toast, useMediaQuery, type Notify, type ToastMessage } from './components/common'
 import { Avatar } from './components/Avatar'
 import { Icon, type IconName } from './components/icons'
-import { isISODate, toISODate } from './domain/dates'
+import { isISODate, toISODate, weekDates } from './domain/dates'
 import { activatePlan } from './domain/tracking'
 import type { AppData } from './domain/types'
 import { DayScreen } from './screens/DayScreen'
@@ -12,6 +12,7 @@ import { Onboarding } from './screens/Onboarding'
 import { PlanScreen } from './screens/PlanScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
 import { SettingsSheet } from './screens/SettingsSheet'
+import { ShareSheet } from './screens/ShareSheet'
 import { WeekScreen } from './screens/WeekScreen'
 import { useAppData, type Update } from './store/useAppData'
 import { usePlanImport, type PlanImport } from './store/usePlanImport'
@@ -102,6 +103,7 @@ interface MainProps {
 function Main({ account, data, update, replace, importer, hash, today, saveFailed }: MainProps) {
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const [, route = '', dateParam, itemKey = ''] = hash.split('/')
   // Las rutas con fecha futura o inválida caen en hoy.
@@ -139,7 +141,7 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
   let tab = 'hoy'
   if (route === 'semana') {
     tab = 'semana'
-    screen = <WeekScreen key={date} data={data} date={date} today={today} notify={notify} />
+    screen = <WeekScreen key={date} data={data} date={date} today={today} />
   } else if (route === 'plan' || route === 'revisar') {
     tab = 'plan'
     screen =
@@ -225,7 +227,21 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
           update={update}
           replace={replace}
           today={today}
+          onShare={() => {
+            setSettingsOpen(false)
+            setSharing(true)
+          }}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      {sharing && (
+        <ShareSheet
+          data={data}
+          // Desde la pestaña Semana, la semana que se estaba mirando; si no, la actual.
+          week={weekDates(route === 'semana' ? date : today)}
+          today={today}
+          notify={notify}
+          onClose={() => setSharing(false)}
         />
       )}
       <Toast toast={toast} onDismiss={dismiss} />

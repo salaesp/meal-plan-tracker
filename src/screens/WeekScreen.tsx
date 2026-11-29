@@ -1,13 +1,10 @@
-import { useState } from 'react'
-import { DateNav, Legend, type Notify } from '../components/common'
+import { DateNav, Legend } from '../components/common'
 import { Icon, StatusIcon } from '../components/icons'
 import { addDays, formatDay, formatRange, weekDates, weekdayInitial } from '../domain/dates'
 import { STATUSES, statusInfo, weekInsight, weekRows, weekScore } from '../domain/tracking'
 import type { AppData } from '../domain/types'
-import { ShareSheet } from './ShareSheet'
 
-export function WeekScreen({ data, date, today, notify }: { data: AppData; date: string; today: string; notify: Notify }) {
-  const [sharing, setSharing] = useState(false)
+export function WeekScreen({ data, date, today }: { data: AppData; date: string; today: string }) {
   const dates = weekDates(date)
   const rows = weekRows(data, dates)
   // Los días futuros no cuentan.
@@ -93,12 +90,6 @@ export function WeekScreen({ data, date, today, notify }: { data: AppData; date:
       </div>
       <Legend />
       <p className="hint">Lo que queda vacío cuenta como "no la hice" y no entra en el cumplimiento.</p>
-
-      <button type="button" className="button block" onClick={() => setSharing(true)}>
-        <Icon name="share" size={18} />
-        Compartir resumen
-      </button>
-      {sharing && <ShareSheet data={data} week={dates} today={today} notify={notify} onClose={() => setSharing(false)} />}
     </>
   )
 }
