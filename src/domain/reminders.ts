@@ -53,6 +53,14 @@ function inactive(data: AppData, date: string): boolean {
   return logged.every((day) => day < addDays(date, -INACTIVE_DAYS))
 }
 
+/**
+ * Ya pasó la bienvenida. Las cuentas con registros de antes de que existiera
+ * nunca la vieron y no tienen `onboardedAt`: lo que ya registró alcanza.
+ */
+function onboarded(data: AppData): boolean {
+  return Boolean(data.settings?.onboardedAt) || Object.values(data.days).some((day) => hasLogged(day))
+}
+
 function list(parts: string[]): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : (parts[0] ?? '')
 }
@@ -83,7 +91,7 @@ export function dueReminder(
   prefs: ReminderPrefs,
   sent: readonly string[],
 ): Reminder | null {
-  if (hour < QUIET_UNTIL || !data.settings?.onboardedAt || inactive(data, date)) return null
+  if (hour < QUIET_UNTIL || !onboarded(data) || inactive(data, date)) return null
   const dayEnd = parseTime(prefs.dayEnd) ?? parseTime(DEFAULT_DAY_END)!
 
   if (hour >= dayEnd) {
@@ -104,7 +112,7 @@ export function dueReminder(
   const plan = planForDate(data, date)
   const items = data.days[date]?.items ?? {}
   // La más reciente primero: si se juntan dos, la anterior queda para el cierre del día.
-  const due = orderedMains(plan, data.settings.mealTimes)
+  const due = orderedMains(plan, data.settings?.mealTimes ?? {})
     .map((entry) => ({ ...entry, at: entry.hour + MEAL_DELAY_HOURS }))
     .filter((entry) => entry.at <= hour && hour < entry.at + WINDOW_HOURS)
     // Lo que toca cerca del cierre del día ya lo cubre ese aviso.

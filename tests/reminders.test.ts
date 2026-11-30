@@ -76,6 +76,12 @@ describe('recordatorios', () => {
     expect(dueReminder(start(), DATE, 7.5, normal, [])).toBeNull()
   })
 
+  it('avisa a cuentas con registros de antes de la bienvenida (sin onboardedAt)', () => {
+    const legacy = setItem(initialData(seedPlan, DATE), DATE, 'desayuno', { status: 'done' })
+    expect(legacy.settings?.onboardedAt).toBeUndefined()
+    expect(dueReminder(legacy, DATE, 22.5, minimo, [])?.key).toBe('cierre')
+  })
+
   it('calcula la fecha y hora local de la zona horaria', () => {
     // 01:30 UTC del 3 de marzo = 22:30 del 2 de marzo en Buenos Aires.
     expect(localNow('America/Argentina/Buenos_Aires', Date.UTC(2026, 2, 3, 1, 30))).toEqual({ date: DATE, hour: 22.5 })
