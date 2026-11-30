@@ -53,6 +53,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(reminder.title, {
       body: reminder.body,
       tag: TAG,
+      // Sin esto, si quedaba otro aviso sin ver, el nuevo lo reemplaza en silencio.
+      renotify: true,
       icon: '/pwa-192x192.png',
       // Monocromo y transparente: Android dibuja solo su silueta en la barra.
       badge: '/badge-96x96.png',

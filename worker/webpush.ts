@@ -163,7 +163,9 @@ export async function deliverPush(
       'content-type': 'application/octet-stream',
       // Un recordatorio viejo ya no sirve: si el teléfono no lo recibe en 1 h, se descarta.
       ttl: '3600',
-      urgency: 'normal',
+      // Con `normal`, Android en reposo (de noche, el teléfono quieto) lo demora
+      // hasta su próxima ventana y puede vencer la hora antes de mostrarse.
+      urgency: 'high',
     },
     body,
   })

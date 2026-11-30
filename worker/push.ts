@@ -219,36 +219,41 @@ export async function runReminders(env: PushEnv, now = Date.now(), fetcher: type
   const dataByUser = new Map<string, ReturnType<typeof parseData>>()
   let sentCount = 0
   for (const row of results) {
-    if (!dataByUser.has(row.user_id)) {
-      const stored = (await env.DB.prepare('select data from user_data where user_id = ?').bind(row.user_id).first()) as
-        | { data: string }
-        | null
-      dataByUser.set(row.user_id, stored ? parseData(stored.data) : null)
-    }
-    const data = dataByUser.get(row.user_id)
-    if (!data) continue
-    const { date, hour } = localNow(row.time_zone, now)
-    const sent = row.sent_day === date ? row.sent_keys.split(',').filter(Boolean) : []
-    const reminder = dueReminder(data, date, hour, { mode: row.mode, dayEnd: row.day_end }, sent)
-    if (!reminder) continue
-
-    let outcome
+    // Un error con un dispositivo no frena los avisos del resto.
     try {
-      outcome = await deliverPush(row, reminder, vapid, fetcher)
+      if (!dataByUser.has(row.user_id)) {
+        const stored = (await env.DB.prepare('select data from user_data where user_id = ?').bind(row.user_id).first()) as
+          | { data: string }
+          | null
+        dataByUser.set(row.user_id, stored ? parseData(stored.data) : null)
+      }
+      const data = dataByUser.get(row.user_id)
+      if (!data) continue
+      const { date, hour } = localNow(row.time_zone, now)
+      const sent = row.sent_day === date ? row.sent_keys.split(',').filter(Boolean) : []
+      const reminder = dueReminder(data, date, hour, { mode: row.mode, dayEnd: row.day_end }, sent)
+      if (!reminder) continue
+
+      let outcome
+      try {
+        outcome = await deliverPush(row, reminder, vapid, fetcher)
+      } catch (error) {
+        console.error('push', error instanceof Error ? error.message : error)
+        continue
+      }
+      const { result } = outcome
+      if (result === 'gone') {
+        await env.DB.prepare('delete from push_subscription where endpoint = ?').bind(row.endpoint).run()
+      } else if (result === 'sent') {
+        sentCount += 1
+        await env.DB.prepare('update push_subscription set sent_day = ?, sent_keys = ? where endpoint = ?')
+          .bind(date, [...sent, reminder.key].join(','), row.endpoint)
+          .run()
+      } else {
+        console.error('push', `el servicio de push rechazó el envío (${outcome.status}${outcome.detail ? `: ${outcome.detail}` : ''})`)
+      }
     } catch (error) {
       console.error('push', error instanceof Error ? error.message : error)
-      continue
-    }
-    const { result } = outcome
-    if (result === 'gone') {
-      await env.DB.prepare('delete from push_subscription where endpoint = ?').bind(row.endpoint).run()
-    } else if (result === 'sent') {
-      sentCount += 1
-      await env.DB.prepare('update push_subscription set sent_day = ?, sent_keys = ? where endpoint = ?')
-        .bind(date, [...sent, reminder.key].join(','), row.endpoint)
-        .run()
-    } else {
-      console.error('push', `el servicio de push rechazó el envío (${outcome.status}${outcome.detail ? `: ${outcome.detail}` : ''})`)
     }
   }
   return sentCount

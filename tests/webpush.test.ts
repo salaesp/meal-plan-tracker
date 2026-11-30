@@ -62,6 +62,8 @@ describe('web push', () => {
     expect(await sendPush(subscription, { title: 'Hola' }, keys, reply(410))).toBe('gone')
     expect(await sendPush(subscription, { title: 'Hola' }, keys, reply(500))).toBe('failed')
     expect(new Headers(sent[0]!.headers).get('content-encoding')).toBe('aes128gcm')
+    // Si no, Android en reposo lo demora y puede vencer antes de mostrarse.
+    expect(new Headers(sent[0]!.headers).get('urgency')).toBe('high')
   })
 
   it('solo acepta servicios de push conocidos', () => {
