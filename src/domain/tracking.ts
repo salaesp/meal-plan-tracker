@@ -22,7 +22,8 @@ export const CONTEXT_GROUPS = [
   { id: 'mood', label: 'Cómo me sentí', options: ['Bien', 'Regular', 'Mal'] },
 ] as const
 
-export const WATER_STEP_ML = 500
+/** Un vaso de agua común (~250 ml): lo que suma cada toque. */
+export const WATER_STEP_ML = 250
 
 export interface ChecklistItem {
   key: string

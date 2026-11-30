@@ -599,7 +599,7 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
           <button
             type="button"
             className="icon-button primary"
-            aria-label="Sumar 500 ml"
+            aria-label={`Sumar ${WATER_STEP_ML} ml`}
             onClick={() => update((current) => changeWater(current, date, WATER_STEP_ML))}
           >
             <Icon name="plus" />
@@ -690,7 +690,7 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
         </span>
       </div>
       <div className="water">
-        <div className="glasses" role="group" aria-label="Vasos de 500 ml">
+        <div className="glasses" role="group" aria-label={`Vasos de ${WATER_STEP_ML} ml`}>
           {Array.from({ length: glasses }, (_, index) => {
             const level = (index + 1) * WATER_STEP_ML
             const full = log.waterMl >= level
@@ -708,7 +708,7 @@ function WaterCard(props: { date: string; log: DayLog; liters: number; update: U
             )
           })}
         </div>
-        <button type="button" className="icon-button primary" aria-label="Sumar 500 ml" onClick={() => add(WATER_STEP_ML)}>
+        <button type="button" className="icon-button primary" aria-label={`Sumar ${WATER_STEP_ML} ml`} onClick={() => add(WATER_STEP_ML)}>
           <Icon name="plus" />
         </button>
       </div>
