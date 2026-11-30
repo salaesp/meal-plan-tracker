@@ -554,13 +554,13 @@ function AddedRow({ meal, log, onOpen }: { meal: AddedMeal; log: DayLog; onOpen:
 }
 
 /**
- * Agua, entrenamiento y suplementos en una franja: lo de todos los días se marca de un toque
- * y el detalle (vasos, lista de suplementos) se despliega abajo cuando hace falta.
+ * Agua, entrenamiento y suplementos en una franja: lo de todos los días se marca de un toque.
+ * El agua se suma y resta ahí mismo; la lista de suplementos se despliega abajo.
  */
 function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: number; update: Update }) {
   const { data, date, log, liters, update } = props
-  const [open, setOpen] = useState<'agua' | 'suplementos' | null>(null)
-  const toggle = (which: 'agua' | 'suplementos') => setOpen((current) => (current === which ? null : which))
+  const [open, setOpen] = useState<'suplementos' | null>(null)
+  const toggle = (which: 'suplementos') => setOpen((current) => (current === which ? null : which))
   const detailRef = useRef<HTMLDivElement>(null)
   // El detalle se abre debajo de la franja, casi siempre tapado por la barra de abajo:
   // lo traemos a la vista para que el toque tenga una respuesta visible.
@@ -583,7 +583,7 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
     <div className="habit-strip">
       {liters > 0 && (
         <div className="strip-water">
-          <button type="button" className="strip-main" aria-expanded={open === 'agua'} onClick={() => toggle('agua')}>
+          <div className="strip-main">
             <Icon name="agua" size={22} />
             <span className="strip-name">Agua</span>
             <span className="strip-glasses" aria-hidden="true">
@@ -595,6 +595,15 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
               {format(log.waterMl)}
               <small>/{format(targetMl)} L</small>
             </span>
+          </div>
+          <button
+            type="button"
+            className={log.waterMl > 0 ? 'icon-button' : 'icon-button disabled'}
+            aria-label={`Restar ${WATER_STEP_ML} ml`}
+            disabled={log.waterMl === 0}
+            onClick={() => update((current) => changeWater(current, date, -WATER_STEP_ML))}
+          >
+            <Icon name="minus" />
           </button>
           <button
             type="button"
@@ -640,7 +649,6 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
       </div>
       {open && (
         <div ref={detailRef} className="strip-detail">
-          {open === 'agua' && <WaterCard date={date} log={log} liters={liters} update={update} />}
           {open === 'suplementos' && <SupplementsCard data={data} date={date} log={log} update={update} />}
         </div>
       )}
