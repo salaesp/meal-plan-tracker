@@ -77,7 +77,7 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
   const score = weekScore(rows)
   const days = dates.map((date, index) => ({
     date,
-    score: scoreEntries(rows.map((row) => row.cells[index]).filter((cell) => cell !== null)),
+    score: scoreEntries(rows.flatMap((row) => row.entries[index]!)),
   }))
   const groups: string[][] = []
   for (const date of dates) {

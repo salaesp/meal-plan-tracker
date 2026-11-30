@@ -102,6 +102,11 @@ function parseDay(date: string, value: unknown): DayLog | null {
       ? [{ id: extra.id, text: extra.text, time: typeof extra.time === 'string' ? extra.time : undefined }]
       : [],
   )
+  const added = (Array.isArray(value.added) ? value.added : []).flatMap((meal) =>
+    isRecord(meal) && typeof meal.id === 'string' && typeof meal.name === 'string' && meal.name.trim()
+      ? [{ id: meal.id, name: meal.name, time: typeof meal.time === 'string' ? meal.time : undefined }]
+      : [],
+  )
   const waterMl = typeof value.waterMl === 'number' && value.waterMl > 0 ? value.waterMl : 0
   const supplements = [
     ...new Set((Array.isArray(value.supplements) ? value.supplements : []).filter((id) => typeof id === 'string')),
@@ -117,6 +122,7 @@ function parseDay(date: string, value: unknown): DayLog | null {
     items,
     waterMl,
     extras,
+    ...(added.length ? { added } : {}),
     trained: value.trained === true ? true : undefined,
     supplements: supplements.length ? supplements : undefined,
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : undefined,

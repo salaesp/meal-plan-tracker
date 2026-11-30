@@ -1,6 +1,6 @@
 import { addDays, formatDay } from './dates'
 import { stampChanges } from './dayFields'
-import type { AppData, DayLog, ItemLog, Meal, Plan, Status, Supplement } from './types'
+import type { AddedMeal, AppData, DayLog, ItemLog, Meal, Plan, Status, Supplement } from './types'
 
 export interface StatusInfo {
   value: Status
@@ -39,6 +39,26 @@ export function checklist(plan: Plan): ChecklistItem[] {
     if (!meal.dessert) return [main]
     return [main, { key: dessertKey(meal.id), mealId: meal.id, label: 'Postre', isDessert: true }]
   })
+}
+
+/** Clave en `items` de una comida agregada al día. */
+export const addedKey = (id: string) => `added:${id}`
+
+/** Fila de la semana que junta las comidas agregadas. */
+export const ADDED_ROW = 'added'
+export const ADDED_LABEL = 'Comidas agregadas'
+
+export const addedMeals = (log: DayLog | undefined): AddedMeal[] => log?.added ?? []
+
+/** Lo que cuenta en el día: las comidas del plan y las agregadas ese día. */
+export function dayChecklist(data: AppData, date: string): ChecklistItem[] {
+  const added = addedMeals(data.days[date]).map((meal) => ({
+    key: addedKey(meal.id),
+    mealId: meal.id,
+    label: meal.name,
+    isDessert: false,
+  }))
+  return [...checklist(planForDate(data, date)), ...added]
 }
 
 export const itemTitle = (plan: Plan, item: ChecklistItem) =>
@@ -159,6 +179,7 @@ export function hasLogged(log: DayLog | undefined): boolean {
     Object.values(log.items).some((item) => item.status || item.note || item.combined) ||
     log.waterMl > 0 ||
     log.extras.length > 0 ||
+    addedMeals(log).length > 0 ||
     Boolean(log.trained) ||
     Boolean(log.supplements?.length)
   )
@@ -174,13 +195,14 @@ export function copyableDays(data: AppData, date: string, limit = 14): string[] 
 }
 
 /**
- * Copia comidas, agua, extras, entrenamiento y suplementos de `from` a `to`,
+ * Copia comidas (también las agregadas), agua, extras, entrenamiento y suplementos de `from` a `to`,
  * pisando lo que haya. Respeta el plan y los suplementos vigentes de `to`.
  */
 export function copyDay(data: AppData, from: string, to: string): AppData {
   const source = data.days[from]
   if (!source || from === to) return data
-  const keys = new Set(checklist(planForDate(data, to)).map((item) => item.key))
+  const added = addedMeals(source)
+  const keys = new Set([...checklist(planForDate(data, to)).map((item) => item.key), ...added.map((meal) => addedKey(meal.id))])
   const items = Object.fromEntries(Object.entries(source.items).filter(([key]) => keys.has(key)))
   const stamp = Date.now().toString(36)
   const extras = source.extras.map((extra, index) => ({ id: `${stamp}-${index}`, text: extra.text }))
@@ -191,6 +213,7 @@ export function copyDay(data: AppData, from: string, to: string): AppData {
     items: structuredClone(items),
     waterMl: source.waterMl,
     extras,
+    added: added.length ? structuredClone(added) : undefined,
     trained: source.trained,
     supplements: supplements.length ? supplements : undefined,
   }))
@@ -205,6 +228,51 @@ export function addExtra(data: AppData, date: string, id: string, text: string, 
   const trimmed = text.trim()
   if (!trimmed) return data
   return updateDay(data, date, (log) => ({ ...log, extras: [...log.extras, { id, text: trimmed, time }] }))
+}
+
+/**
+ * Agrega al día una comida que no estaba en el plan. Entra con su estado:
+ * así cuenta en el cumplimiento desde el primer momento.
+ */
+export function addMeal(
+  data: AppData,
+  date: string,
+  id: string,
+  meal: { name: string; time?: string; status: Status },
+): AppData {
+  const name = meal.name.trim()
+  if (!name) return data
+  return updateDay(data, date, (log) => ({
+    ...log,
+    added: [...addedMeals(log), { id, name, ...(meal.time ? { time: meal.time } : {}) }],
+    items: { ...log.items, [addedKey(id)]: { status: meal.status } },
+  }))
+}
+
+export function editMeal(data: AppData, date: string, id: string, patch: { name?: string; time?: string }): AppData {
+  const name = patch.name?.trim()
+  if (patch.name !== undefined && !name) return data
+  return updateDay(data, date, (log) => ({
+    ...log,
+    added: addedMeals(log).map((meal) => {
+      if (meal.id !== id) return meal
+      const next = { ...meal, ...(name ? { name } : {}) }
+      if (patch.time !== undefined) {
+        if (patch.time) next.time = patch.time
+        else delete next.time
+      }
+      return next
+    }),
+  }))
+}
+
+/** Quita una comida agregada con su estado y nota. */
+export function removeMeal(data: AppData, date: string, id: string): AppData {
+  return updateDay(data, date, (log) => {
+    const { [addedKey(id)]: _drop, ...items } = log.items
+    const added = addedMeals(log).filter((meal) => meal.id !== id)
+    return { ...log, items, added: added.length ? added : undefined }
+  })
 }
 
 export function removeExtra(data: AppData, date: string, id: string): AppData {
@@ -292,7 +360,7 @@ export function scoreEntries(entries: (ItemLog | undefined)[]): Score {
 
 export function dayScore(data: AppData, date: string): Score {
   const items = data.days[date]?.items ?? {}
-  return scoreEntries(checklist(planForDate(data, date)).map((item) => items[item.key]))
+  return scoreEntries(dayChecklist(data, date).map((item) => items[item.key]))
 }
 
 /** Aviso de comidas sin registrar del día anterior a `date`. */
@@ -324,8 +392,12 @@ export interface WeekRow {
   key: string
   label: string
   isDessert: boolean
-  /** Una celda por fecha; `null` si el plan de ese día no tiene el ítem. */
+  /** La fila de comidas agregadas: cada día puede tener varias (o ninguna). */
+  isAdded?: boolean
+  /** Una celda por fecha; `null` si el plan de ese día no tiene el ítem (en la fila de agregadas, la primera del día). */
   cells: (ItemLog | null)[]
+  /** Lo que cuenta de cada fecha: una entrada en las filas del plan, todas las del día en la de agregadas. */
+  entries: ItemLog[][]
   score: Score
 }
 
@@ -338,18 +410,29 @@ export function weekRows(data: AppData, dates: string[]): WeekRow[] {
       if (!rows.has(item.key)) rows.set(item.key, { ...item, title: itemTitle(plan, item) })
     }
   }
-  return [...rows.values()].map((row) => {
+  const planRows: WeekRow[] = [...rows.values()].map((row) => {
     const cells = perDay.map(({ date, plan }) =>
       checklist(plan).some((item) => item.key === row.key) ? (data.days[date]?.items[row.key] ?? {}) : null,
     )
-    return {
-      key: row.key,
-      label: row.title,
-      isDessert: row.isDessert,
-      cells,
-      score: scoreEntries(cells.filter((cell) => cell !== null)),
-    }
+    const entries = cells.map((cell) => (cell ? [cell] : []))
+    return { key: row.key, label: row.title, isDessert: row.isDessert, cells, entries, score: scoreEntries(entries.flat()) }
   })
+  const added = dates.map((date) =>
+    addedMeals(data.days[date]).map((meal) => data.days[date]!.items[addedKey(meal.id)] ?? {}),
+  )
+  if (!added.some((entries) => entries.length)) return planRows
+  return [
+    ...planRows,
+    {
+      key: ADDED_ROW,
+      label: ADDED_LABEL,
+      isDessert: false,
+      isAdded: true,
+      cells: added.map((entries) => entries[0] ?? null),
+      entries: added,
+      score: scoreEntries(added.flat()),
+    },
+  ]
 }
 
 export function weekScore(rows: WeekRow[]): Score {
@@ -407,6 +490,13 @@ export function weekSummary(data: AppData, dates: string[], today: string): stri
       const state = entry?.status ? statusInfo(entry.status).label.toLowerCase() : 'no la hice'
       const extra = [note, context.length ? `[${context.join(', ').toLowerCase()}]` : ''].filter(Boolean).join(' ')
       parts.push(`  ${itemTitle(plan, item)}: ${state}${extra ? ` — ${extra}` : ''}`)
+    }
+    for (const meal of addedMeals(log)) {
+      const entry = log.items[addedKey(meal.id)]
+      const state = entry?.status ? statusInfo(entry.status).label.toLowerCase() : 'sin registrar'
+      const context = Object.values(entry?.context ?? {})
+      const extra = [entry?.note?.trim(), context.length ? `[${context.join(', ').toLowerCase()}]` : ''].filter(Boolean).join(' ')
+      parts.push(`  Agregada: ${meal.time ? `${meal.time} ` : ''}${meal.name}: ${state}${extra ? ` — ${extra}` : ''}`)
     }
     if (log.extras.length) {
       parts.push(`  Algo más: ${log.extras.map((entry) => (entry.time ? `${entry.time} ${entry.text}` : entry.text)).join(', ')}`)

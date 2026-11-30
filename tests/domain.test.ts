@@ -8,6 +8,9 @@ import {
   activatePlan,
   activePlanId,
   addExtra,
+  addMeal,
+  editMeal,
+  removeMeal,
   addSupplement,
   changeWater,
   checklist,
@@ -316,6 +319,70 @@ describe('registro diario', () => {
     const summary = weekSummary(data, [date], date)
     expect(summary).toContain('Almuerzo: no la hice — mitad de arroz')
     expect(summary).toContain('Postre (Almuerzo): no la hice — flan en vez de fruta')
+  })
+})
+
+describe('comidas agregadas', () => {
+  const date = '2026-11-26'
+
+  it('cuentan en el día y en el cumplimiento, solo ese día', () => {
+    let data = toggleStatus(initialData(), date, 'desayuno', 'done')
+    data = addMeal(data, date, 'x1', { name: '  Helado ', time: '16:30', status: 'failed' })
+    expect(data.days[date]?.added).toEqual([{ id: 'x1', name: 'Helado', time: '16:30' }])
+    expect(dayScore(data, date)).toMatchObject({ marked: 2, total: 9, points: 1, ratio: 0.5 })
+    expect(dayScore(data, addDays(date, 1)).total).toBe(8)
+  })
+
+  it('no acepta un nombre vacío', () => {
+    const data = initialData()
+    expect(addMeal(data, date, 'x1', { name: '  ', status: 'done' })).toBe(data)
+  })
+
+  it('se editan y se quitan con su estado', () => {
+    let data = addMeal(initialData(), date, 'x1', { name: 'Picada', status: 'partial' })
+    data = editMeal(data, date, 'x1', { name: 'Picada con amigos', time: '20:00' })
+    data = editMeal(data, date, 'x1', { name: '' })
+    expect(data.days[date]?.added).toEqual([{ id: 'x1', name: 'Picada con amigos', time: '20:00' }])
+    data = removeMeal(data, date, 'x1')
+    expect(data.days[date]?.added).toBeUndefined()
+    expect(data.days[date]?.items['added:x1']).toBeUndefined()
+    expect(dayScore(data, date).total).toBe(8)
+  })
+
+  it('aparecen en la semana, en el resumen del período y en el texto', () => {
+    let data = toggleStatus(initialData(), date, 'desayuno', 'done')
+    data = addMeal(data, date, 'x1', { name: 'Helado', status: 'failed' })
+    data = addMeal(data, date, 'x2', { name: 'Fruta', status: 'done' })
+    const rows = weekRows(data, weekDates(date))
+    const added = rows.find((row) => row.isAdded)!
+    expect(added.label).toBe('Comidas agregadas')
+    expect(added.score).toMatchObject({ marked: 2, total: 2, points: 1 })
+    const summary = weekSummary(data, weekDates(date), date)
+    expect(summary).toContain('Registradas: 3 de')
+    expect(summary).toContain('Agregada: Helado: distinto')
+    expect(summary).toContain('Comidas agregadas: como el plan 1, distinto 1')
+    expect(weekRows(data, [addDays(date, -1)]).some((row) => row.isAdded)).toBe(false)
+  })
+
+  it('sobreviven al guardado, se copian y se fusionan entre dispositivos', () => {
+    const data = addMeal(initialData(), date, 'x1', { name: 'Helado', status: 'failed' })
+    expect(parseData(JSON.stringify(data))?.days[date]?.added).toEqual([{ id: 'x1', name: 'Helado' }])
+    const copied = copyDay(data, date, addDays(date, 1))
+    expect(copied.days[addDays(date, 1)]?.added).toEqual([{ id: 'x1', name: 'Helado' }])
+    expect(dayScore(copied, addDays(date, 1)).marked).toBe(1)
+
+    vi.useFakeTimers({ now: 1000 })
+    const base = toggleStatus(initialData(), date, 'cena', 'done')
+    vi.setSystemTime(2000)
+    const phone = addMeal(base, date, 'x1', { name: 'Helado', status: 'failed' })
+    vi.setSystemTime(3000)
+    const computer = changeWater(base, date, 500)
+    vi.useRealTimers()
+    for (const merged of [mergeData(phone, computer), mergeData(computer, phone)]) {
+      expect(merged.days[date]?.added?.map((meal) => meal.name)).toEqual(['Helado'])
+      expect(merged.days[date]?.items['added:x1']?.status).toBe('failed')
+      expect(merged.days[date]?.waterMl).toBe(500)
+    }
   })
 })
 

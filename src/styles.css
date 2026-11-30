@@ -3390,3 +3390,73 @@ a.desk-day.selected:hover {
   opacity: 0.5;
   cursor: default;
 }
+
+/* ---------- Comidas agregadas al día ---------- */
+
+.added-meals {
+  margin-top: 0.75rem;
+}
+
+.added-list {
+  margin-top: 0.25rem;
+}
+
+.row-time {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.add-meal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.add-meal:active {
+  background: var(--sunk);
+}
+
+.added-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0 0.75rem;
+  align-items: end;
+}
+
+.added-fields .field {
+  margin: 0;
+}
+
+.added-time small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.added-sheet .hint {
+  margin: 0.6rem 0 0;
+}
+
+.added-sheet .link.danger {
+  margin-top: 0.75rem;
+}
+
+.added-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}

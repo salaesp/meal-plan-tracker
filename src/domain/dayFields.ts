@@ -1,11 +1,11 @@
 /**
  * Cada parte de un día (cada comida, el agua, el entrenamiento, "algo más", los
- * suplementos y el plan) lleva su propia hora de cambio. Así, al fusionar dos
+ * suplementos, las comidas agregadas y el plan) lleva su propia hora de cambio. Así, al fusionar dos
  * dispositivos, tocar el agua en uno no pisa la cena marcada en el otro.
  */
 import type { DayLog, ItemLog } from './types'
 
-const SIMPLE_FIELDS = ['planId', 'waterMl', 'trained', 'extras', 'supplements'] as const
+const SIMPLE_FIELDS = ['planId', 'waterMl', 'trained', 'extras', 'supplements', 'added'] as const
 type SimpleField = (typeof SIMPLE_FIELDS)[number]
 
 /** Clave en `changedAt` de una comida (o postre) del día. */
@@ -21,7 +21,13 @@ function stable(value: unknown): string {
 }
 
 const simpleValue = (log: DayLog, field: SimpleField): unknown =>
-  field === 'supplements' ? [...(log.supplements ?? [])].sort() : field === 'trained' ? Boolean(log.trained) : log[field]
+  field === 'supplements'
+    ? [...(log.supplements ?? [])].sort()
+    : field === 'trained'
+      ? Boolean(log.trained)
+      : field === 'added'
+        ? (log.added ?? [])
+        : log[field]
 
 /** Todas las claves de campo presentes en el día. */
 function fieldsOf(log: DayLog): string[] {
@@ -72,6 +78,7 @@ export function mergeDay(mine: DayLog | undefined, theirs: DayLog | undefined): 
     else if (field === 'waterMl') merged.waterMl = source.waterMl
     else if (field === 'extras') merged.extras = source.extras
     else if (field === 'trained') merged.trained = source.trained
+    else if (field === 'added') merged.added = source.added
     else merged.supplements = source.supplements
   }
   for (const key of new Set([...Object.keys(mine.items), ...Object.keys(theirs.items)])) {

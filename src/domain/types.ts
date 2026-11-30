@@ -48,12 +48,26 @@ export interface Extra {
   time?: string
 }
 
+/**
+ * Comida que no estaba en el plan y se agregó a un día puntual. Cuenta en el
+ * registro y en el cumplimiento como cualquier otra; su estado, nota y contexto
+ * van en `items[addedKey(id)]`.
+ */
+export interface AddedMeal {
+  id: string
+  name: string
+  /** HH:MM, opcional. */
+  time?: string
+}
+
 export interface DayLog {
   date: string
   planId: string
   items: Record<string, ItemLog>
   waterMl: number
   extras: Extra[]
+  /** Comidas fuera del plan agregadas ese día. */
+  added?: AddedMeal[]
   /** Última modificación (ms), para fusionar entre dispositivos. */
   updatedAt?: number
   /** Entrené ese día. */
@@ -62,7 +76,7 @@ export interface DayLog {
   supplements?: string[]
   /**
    * Hora de cambio (ms) de cada parte del día: `planId`, `waterMl`, `trained`,
-   * `extras`, `supplements` e `item:<comida>`. Al fusionar, cada parte se decide
+   * `extras`, `supplements`, `added` e `item:<comida>`. Al fusionar, cada parte se decide
    * por separado (ver `domain/dayFields.ts`).
    */
   changedAt?: Record<string, number>

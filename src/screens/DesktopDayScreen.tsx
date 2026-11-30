@@ -5,20 +5,24 @@ import { addDays, dayAndMonth, formatDay, longWeekday, parseISODate, weekDates }
 import { mealTheme } from '../domain/mealTheme'
 import { focusMeal, formatTime, nextMeal, orderedMains, snackMeals } from '../domain/schedule'
 import {
+  addedKey,
+  addedMeals,
   applyStatus,
-  checklist,
   CONTEXT_GROUPS,
   copyDay,
+  dayChecklist,
   dayLog,
   dayScore,
   dessertKey,
   planForDate,
+  removeMeal,
   restoreDay,
   setItem,
   toggleContext,
 } from '../domain/tracking'
-import type { AppData, DayLog, Meal, Status } from '../domain/types'
+import type { AddedMeal, AppData, DayLog, Meal, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
+import { AddedMealSheet } from './AddedMealSheet'
 import { CopyDaySheet, Habits } from './DayScreen'
 
 interface Props {
@@ -48,6 +52,8 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
   const [hour] = useState(currentHour)
   const [openId, setOpenId] = useState<string | null>(openMealId ?? null)
   const [copying, setCopying] = useState(false)
+  /** Hoja de comida agregada: `new` para una nueva, o el id de la que se edita. */
+  const [adding, setAdding] = useState<string | null>(null)
   const focusId = isToday ? (focusMeal(plan, log, hour, times)?.id ?? null) : null
 
   const mark = (key: string, status: Status) => {
@@ -66,6 +72,17 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
       const next = nextMeal(plan, log, mealId, times)
       notify({ text: next ? `Retomá en ${next.name.toLowerCase()}.` : 'Mañana retomás el plan.' })
     }
+  }
+
+  const removeAdded = (id: string) => {
+    const before = data.days[date]
+    const name = addedMeals(log).find((meal) => meal.id === id)?.name ?? 'la comida'
+    setAdding(null)
+    update((current) => removeMeal(current, date, id))
+    notify({
+      text: `Quitaste ${name.toLowerCase()}`,
+      action: { label: 'Deshacer', run: () => update((current) => restoreDay(current, date, before)) },
+    })
   }
 
   const copyFrom = (from: string) => {
@@ -131,6 +148,10 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
                   Ir a hoy
                 </a>
               )}
+              <button type="button" className="button secondary" onClick={() => setAdding('new')}>
+                <Icon name="plus" size={18} />
+                Agregar comida
+              </button>
               <button type="button" className="button secondary" onClick={() => setCopying(true)}>
                 Copiar otro día
               </button>
@@ -154,6 +175,16 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
                 />
               </li>
             ))}
+            {addedMeals(log).map((meal) => (
+              <li key={meal.id}>
+                <AddedCard
+                  meal={meal}
+                  log={log}
+                  onMark={(status) => update((current) => setItem(current, date, addedKey(meal.id), { status }))}
+                  onOpen={() => setAdding(meal.id)}
+                />
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -162,6 +193,18 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
         </aside>
       </div>
 
+      {adding && (
+        <AddedMealSheet
+          key={adding}
+          data={data}
+          update={update}
+          date={date}
+          today={today}
+          mealId={adding === 'new' ? undefined : adding}
+          onRemove={removeAdded}
+          onClose={() => setAdding(null)}
+        />
+      )}
       {copying && <CopyDaySheet data={data} date={date} onPick={copyFrom} onClose={() => setCopying(false)} />}
     </div>
   )
@@ -191,12 +234,43 @@ function WeekDay(props: { data: AppData; day: string; today: string; selected: b
     >
       {label}
       <span className="mini-dots" aria-hidden="true">
-        {checklist(planForDate(data, day)).map((item) => {
+        {dayChecklist(data, day).map((item) => {
           const status = items[item.key]?.status
           return <span key={item.key} className={status ? `mini-dot is-${status}` : 'mini-dot'} />
         })}
       </span>
     </a>
+  )
+}
+
+/** Comida fuera del plan agregada al día: se marca igual que las del plan. */
+function AddedCard(props: { meal: AddedMeal; log: DayLog; onMark: (status: Status) => void; onOpen: () => void }) {
+  const { meal, log } = props
+  const entry = log.items[addedKey(meal.id)]
+  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  return (
+    <article className="desk-meal added">
+      <div className="desk-meal-row">
+        <MealBadge theme="otra" className="row-badge theme-otra" />
+        <div className="desk-meal-name">
+          <h2>{meal.name}</h2>
+          <small>
+            Agregada{meal.time ? ` · ${meal.time}` : ''}
+          </small>
+        </div>
+        <StatusChoices variant="inline" label={`Cómo fue ${meal.name}`} value={entry?.status} onSelect={props.onMark} />
+      </div>
+      <button type="button" className="link desk-more" onClick={props.onOpen}>
+        Editar, nota o quitar
+        {hasNote && (
+          <>
+            {' '}
+            <Icon name="note" size={16} />
+            <span className="sr-only">(con nota)</span>
+          </>
+        )}
+      </button>
+    </article>
   )
 }
 

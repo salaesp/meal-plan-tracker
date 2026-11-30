@@ -74,7 +74,27 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
                   <th scope="row" title={row.label}>
                     {row.isDessert ? <span aria-label={row.label}>Postre</span> : row.label}
                   </th>
-                  {row.cells.map((cell, index) => {
+                  {row.isAdded
+                    ? row.entries.map((entries, index) => (
+                        <td key={dates[index]} className={dates[index] === today ? 'today' : undefined}>
+                          <span
+                            className="cell added-cell"
+                            role="img"
+                            aria-label={
+                              entries.length
+                                ? entries.map((entry) => (entry.status ? statusInfo(entry.status).label : 'Sin registrar')).join(', ')
+                                : 'Ninguna'
+                            }
+                          >
+                            {entries.map((entry, position) =>
+                              entry.status ? (
+                                <StatusIcon key={position} status={entry.status} size={entries.length > 1 ? 14 : 24} />
+                              ) : null,
+                            )}
+                          </span>
+                        </td>
+                      ))
+                    : row.cells.map((cell, index) => {
                     const status = cell?.status ? statusInfo(cell.status) : null
                     return (
                       <td key={dates[index]} className={dates[index] === today ? 'today' : undefined}>

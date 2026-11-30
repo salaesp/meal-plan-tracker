@@ -20,6 +20,8 @@ import { mealTheme } from '../domain/mealTheme'
 import { mealSummary } from '../domain/parsing'
 import { focusMeal, nextMeal, orderedMains, pendingMeals, snackMeals } from '../domain/schedule'
 import {
+  addedKey,
+  addedMeals,
   addSupplement,
   applyStatus,
   changeWater,
@@ -32,6 +34,7 @@ import {
   hasLogged,
   missedDay,
   planForDate,
+  removeMeal,
   removeSupplement,
   restoreDay,
   statusInfo,
@@ -41,8 +44,9 @@ import {
   WATER_STEP_ML,
 } from '../domain/tracking'
 import { trainingGoal, weekTraining } from '../domain/summary'
-import type { AppData, DayLog, Meal, Status } from '../domain/types'
+import type { AddedMeal, AppData, DayLog, Meal, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
+import { AddedMealSheet } from './AddedMealSheet'
 import { MealSheet } from './MealSheet'
 
 interface Props {
@@ -91,6 +95,8 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const [quick, setQuick] = useState<{ meal: Meal; anchor: DOMRect } | null>(null)
   const [copying, setCopying] = useState(false)
   const [menu, setMenu] = useState<DOMRect | null>(null)
+  /** Hoja de comida agregada: `new` para una nueva, o el id de la que se edita. */
+  const [adding, setAdding] = useState<string | null>(null)
   const goTo = (direction: DayDirection) => {
     const target = addDays(date, direction === 'next' ? 1 : -1)
     announceDayChange(target, direction)
@@ -99,7 +105,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const swipe = useSwipe<HTMLDivElement>({
     left: date < today ? () => goTo('next') : undefined,
     right: () => goTo('previous'),
-    enabled: !openMealId && !copying && !quick && !menu,
+    enabled: !openMealId && !copying && !quick && !menu && !adding,
   })
   const enter = useDayEnter(date)
 
@@ -109,6 +115,17 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     setCopying(false)
     notify({
       text: `Copiaste ${formatDay(from)}`,
+      action: { label: 'Deshacer', run: () => update((current) => restoreDay(current, date, before)) },
+    })
+  }
+
+  const removeAdded = (id: string) => {
+    const before = data.days[date]
+    const name = addedMeals(log).find((meal) => meal.id === id)?.name ?? 'la comida'
+    setAdding(null)
+    update((current) => removeMeal(current, date, id))
+    notify({
+      text: `Quitaste ${name.toLowerCase()}`,
       action: { label: 'Deshacer', run: () => update((current) => restoreDay(current, date, before)) },
     })
   }
@@ -250,12 +267,26 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
+        <AddedMeals log={log} onOpen={(id) => setAdding(id)} onAdd={() => setAdding('new')} />
+
         <h2 className="sr-only">Agua, entrenamiento y suplementos</h2>
         <HabitStrip data={data} date={date} log={log} liters={plan.waterLiters} update={update} />
       </div>
 
       {openMealId && (
         <MealSheet data={data} update={update} date={date} mealId={openMealId} onMark={mark} onClose={close} />
+      )}
+      {adding && (
+        <AddedMealSheet
+          key={adding}
+          data={data}
+          update={update}
+          date={date}
+          today={today}
+          mealId={adding === 'new' ? undefined : adding}
+          onRemove={removeAdded}
+          onClose={() => setAdding(null)}
+        />
       )}
       {quick && (
         <QuickMenu
@@ -283,6 +314,17 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
               Ir a hoy
             </button>
           )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(null)
+              setAdding('new')
+            }}
+          >
+            <Icon name="plus" />
+            Agregar comida
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -455,6 +497,58 @@ function SnackChip({ meal, log, onOpen, onLong }: RowProps) {
         : {entry?.status ? statusInfo(entry.status).label : 'sin registrar'}
         {entry?.combined && ', combinada'}
       </span>
+    </button>
+  )
+}
+
+/**
+ * Comidas fuera del plan agregadas al día. Se ven como las del plan (estado y
+ * nombre) porque cuentan igual en el registro y el cumplimiento.
+ */
+function AddedMeals({ log, onOpen, onAdd }: { log: DayLog; onOpen: (id: string) => void; onAdd: () => void }) {
+  const added = addedMeals(log)
+  return (
+    <div className="added-meals">
+      {added.length > 0 && (
+        <>
+          <h2 className="snack-label">Agregadas</h2>
+          <ul className="day-list added-list">
+            {added.map((meal) => (
+              <li key={meal.id}>
+                <AddedRow meal={meal} log={log} onOpen={() => onOpen(meal.id)} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button type="button" className="add-meal" onClick={onAdd}>
+        <Icon name="plus" size={18} />
+        Agregar comida
+      </button>
+    </div>
+  )
+}
+
+function AddedRow({ meal, log, onOpen }: { meal: AddedMeal; log: DayLog; onOpen: () => void }) {
+  const entry = log.items[addedKey(meal.id)]
+  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  return (
+    <button type="button" className="day-row" onClick={onOpen}>
+      <StatusIcon status={entry?.status} size={28} />
+      <span className="row-title">
+        <span className="row-name">{meal.name}</span>
+        {meal.time && <span className="row-time">{meal.time}</span>}
+        {hasNote && (
+          <>
+            <Icon name="note" size={16} />
+            <span className="sr-only">(con nota)</span>
+          </>
+        )}
+      </span>
+      <span className={`row-status ${entry?.status ? `text-${entry.status}` : ''}`}>
+        {entry?.status ? statusInfo(entry.status).label : 'Sin registrar'}
+      </span>
+      <span className="row-tint theme-otra" aria-hidden="true" />
     </button>
   )
 }
@@ -791,7 +885,7 @@ export function CopyDaySheet(props: { data: AppData; date: string; onPick: (from
           </button>
         </header>
         <p className="hint">
-          Copia comidas, agua, entrenamiento y suplementos{replacing ? ', y reemplaza lo que ya cargaste hoy' : ''}. Podés deshacerlo.
+          Copia comidas (también las agregadas), agua, entrenamiento y suplementos{replacing ? ', y reemplaza lo que ya cargaste hoy' : ''}. Podés deshacerlo.
         </p>
         {days.length === 0 && <p className="hint">Todavía no hay días anteriores con registro.</p>}
         <ul className="copy-list">
