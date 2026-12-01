@@ -247,7 +247,7 @@ function WeekDay(props: { data: AppData; day: string; today: string; selected: b
 function AddedCard(props: { meal: AddedMeal; log: DayLog; onMark: (status: Status) => void; onOpen: () => void }) {
   const { meal, log } = props
   const entry = log.items[addedKey(meal.id)]
-  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const hasNote = Boolean(entry?.note?.trim())
   return (
     <article className="desk-meal added">
       <div className="desk-meal-row">
@@ -290,7 +290,7 @@ function MealCard(props: {
   const entry = log.items[meal.id]
   const theme = mealTheme(meal)
   const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
-  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim())
   return (
     <article className={props.current ? 'desk-meal current' : 'desk-meal'}>
       <div className="desk-meal-row">

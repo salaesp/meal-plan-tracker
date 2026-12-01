@@ -457,7 +457,7 @@ function DayRow({ meal, log, overdue, onOpen, onLong }: RowProps & { overdue: bo
   const entry = log.items[meal.id]
   const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
   const dessert = dessertEntry?.status
-  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim())
   const theme = mealTheme(meal)
   return (
     <button type="button" className="day-row" onClick={onOpen} {...press}>
@@ -531,7 +531,7 @@ function AddedMeals({ log, onOpen, onAdd }: { log: DayLog; onOpen: (id: string) 
 
 function AddedRow({ meal, log, onOpen }: { meal: AddedMeal; log: DayLog; onOpen: () => void }) {
   const entry = log.items[addedKey(meal.id)]
-  const hasNote = Boolean(entry?.note?.trim() || Object.keys(entry?.context ?? {}).length)
+  const hasNote = Boolean(entry?.note?.trim())
   return (
     <button type="button" className="day-row" onClick={onOpen}>
       <StatusIcon status={entry?.status} size={28} />
