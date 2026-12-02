@@ -8,7 +8,7 @@ interface Props {
   title: string
   value?: Status
   anchor: DOMRect
-  /** `undefined` borra el estado ("No la hice"). */
+  /** `undefined` borra el estado ("Sin marcar"). */
   onSelect: (status: Status | undefined) => void
   onClose: () => void
 }
@@ -22,11 +22,11 @@ export function QuickMenu({ title, value, anchor, onSelect, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const below = anchor.bottom + 150 < window.innerHeight
+  const below = anchor.bottom + 230 < window.innerHeight
   const style = below ? { top: anchor.bottom + 8 } : { bottom: window.innerHeight - anchor.top + 8 }
   const options: { status: Status | undefined; label: string }[] = [
     ...STATUSES.map((entry) => ({ status: entry.value as Status | undefined, label: entry.label })),
-    { status: undefined, label: 'No la hice' },
+    { status: undefined, label: 'Sin marcar' },
   ]
 
   return (
@@ -54,7 +54,7 @@ export function QuickMenu({ title, value, anchor, onSelect, onClose }: Props) {
                   onClose()
                 }}
               >
-                <Icon name={option.status ?? 'close'} size={26} />
+                <Icon name={option.status ?? 'minus'} size={26} />
                 <span>{option.label}</span>
               </button>
             )

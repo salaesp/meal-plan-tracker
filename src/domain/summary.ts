@@ -1,6 +1,6 @@
 /** Resumen de un período (una semana, un mes, lo que sea) para compartir con la nutricionista. */
 import { addDays, parseISODate } from './dates'
-import { planForDate, scoreEntries, supplementsFor, weekRows, weekScore, type Score } from './tracking'
+import { ONLY_ADDED_NOTE, planDeviation, planForDate, scoreEntries, supplementsFor, weekRows, weekScore, type Score } from './tracking'
 import type { AppData } from './types'
 
 /** Un día cuenta como "bien encaminado" desde este cumplimiento. */
@@ -27,8 +27,10 @@ export interface PeriodSummary {
   /** Semanas de lunes a domingo, recortadas al período (las de los bordes pueden quedar cortas). */
   weeks: { dates: string[]; score: Score }[]
   goodDays: number
-  /** Lo que más costó (etiqueta de la comida), o `null` si todo fue como el plan. */
+  /** Lo que más se alejó del plan (etiqueta de la comida), o `null` si todo fue como el plan. */
   hardest: string | null
+  /** Lo único que se alejó del plan fueron las comidas agregadas. */
+  onlyAddedOff: boolean
   /** El fin de semana costó bastante más que entre semana. */
   weekendWorse: boolean
   water: { met: number; days: number; liters: number } | null
@@ -86,8 +88,8 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
   }
   const weeks = groups.map((group) => ({ dates: group, score: weekScore(weekRows(data, group)) }))
 
-  const scored = rows.filter((row) => row.score.marked >= 2 && row.score.ratio! < 1)
-  const hardest = scored.length ? scored.reduce((a, b) => (b.score.ratio! < a.score.ratio! ? b : a)).label : null
+  const deviation = planDeviation(rows)
+  const hardest = deviation.hardest?.label ?? null
   const part = (weekend: boolean) => weekScore(weekRows(data, dates.filter((date) => isWeekend(date) === weekend)))
   const weekday = part(false)
   const weekend = part(true)
@@ -122,6 +124,7 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
     weeks,
     goodDays: days.filter((day) => day.score.ratio !== null && day.score.ratio >= GOOD_DAY).length,
     hardest,
+    onlyAddedOff: deviation.onlyAdded,
     weekendWorse,
     water,
     supplements,
@@ -145,10 +148,12 @@ export function cardCopy(summary: PeriodSummary, range: string): CardCopy {
   const span = summary.training.singleWeek && length >= 5 ? 'Mi semana' : length >= 28 && length <= 31 ? 'Mi mes' : `Mis ${length} días`
   const title = summary.score.marked ? `${summary.goodDays} de ${length} días bien encaminados` : 'Sin registros en este período'
   const note = summary.hardest
-    ? `Lo que más costó: ${summary.hardest.toLowerCase()}${summary.weekendWorse ? ', sobre todo el fin de semana' : ''}.`
-    : summary.score.marked
-      ? 'Todo lo registrado fue como el plan.'
-      : ''
+    ? `Lo que más se alejó del plan: ${summary.hardest.toLowerCase()}${summary.weekendWorse ? ', sobre todo el fin de semana' : ''}.`
+    : summary.onlyAddedOff
+      ? ONLY_ADDED_NOTE
+      : summary.score.marked
+        ? 'Todo lo registrado fue como el plan.'
+        : ''
   return {
     eyebrow: `${span} · ${range}`,
     title,

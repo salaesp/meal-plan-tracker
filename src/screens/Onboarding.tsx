@@ -133,7 +133,7 @@ export function Onboarding({ account, importer, hash, today, recovered, onFinish
           <b>Tu plan a mano.</b> Antes de comer, mirá qué opciones tenés.
         </li>
         <li>
-          <b>Un toque por comida.</b> Como el plan, parecido o distinto.
+          <b>Un toque por comida.</b> Como el plan, parecido, otra cosa o no la comí.
         </li>
         <li>
           <b>Sin calorías ni culpa.</b> Si te salís, retomás en la próxima.
