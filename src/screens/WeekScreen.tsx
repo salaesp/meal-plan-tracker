@@ -21,8 +21,8 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
           <>
             {dates.includes(today) ? 'Esta semana' : 'Semana'}
             <span className="day-count">
-              <ProgressRing value={total.total ? total.marked / total.total : 0} />
-              {total.marked}/{total.total}
+              <ProgressRing value={total.total ? total.logged / total.total : 0} />
+              {total.logged}/{total.total}
               <span className="sr-only"> registradas</span>
             </span>
           </>
@@ -101,7 +101,7 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
                         <span
                           className={`cell ${cell && !status && dates[index]! <= today ? 'empty' : ''}`}
                           role="img"
-                          aria-label={status?.label ?? (cell ? 'No la hice' : 'No aplica')}
+                          aria-label={status?.label ?? (cell ? 'Sin registrar' : 'No aplica')}
                         >
                           {status && <StatusIcon status={status.value} size={24} />}
                         </span>
@@ -115,7 +115,7 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
           </tbody>
         </table>
       </div>
-      <p className="hint">Lo que queda vacío cuenta como "no la hice" y no entra en el cumplimiento.</p>
+      <p className="hint">Un círculo vacío es una comida sin registrar. Eso y "No la comí" no entran en el cumplimiento.</p>
     </>
   )
 }

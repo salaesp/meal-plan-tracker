@@ -186,8 +186,8 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
             <>
               {isToday ? `Hoy · ${longWeekday(date)}` : longWeekday(date)}
               <span className="day-count" aria-live="polite">
-                <ProgressRing value={score.total ? score.marked / score.total : 0} />
-                {score.marked}/{score.total}
+                <ProgressRing value={score.total ? score.logged / score.total : 0} />
+                {score.logged}/{score.total}
                 <span className="sr-only"> registradas</span>
               </span>
             </>

@@ -296,27 +296,32 @@ export function useSwipe<T extends HTMLElement>(options: { left?: () => void; ri
 }
 
 /**
- * - `primary`: "Como el plan" ancho arriba y las otras tres debajo (tarjeta Ahora).
- * - `grid`: 2×2 (hoja de detalle).
- * - `compact`: 4 en fila con etiqueta chica (postre).
+ * - `primary`: "Como el plan" ancho arriba y las otras debajo (tarjeta Ahora).
+ * - `grid`: 2×2, o 3 en fila sin "No la comí" (hoja de detalle).
+ * - `compact`: todas en fila con etiqueta chica (postre).
  * - `inline`: píldoras en fila con ícono y etiqueta (escritorio).
- * - `row`: las tres en fila, ícono arriba de la etiqueta (comida actual en el celu).
+ * - `row`: todas en fila, ícono arriba de la etiqueta (comida actual en el celu).
  * - `icons`: solo íconos redondos, la etiqueta queda para lectores de pantalla (postre en el celu).
+ *
+ * `skippable: false` saca "No la comí": una comida agregada es algo que se comió.
  */
 export function StatusChoices(props: {
   label: string
   value?: Status
   variant: 'primary' | 'grid' | 'compact' | 'inline' | 'row' | 'icons'
+  skippable?: boolean
   onSelect: (status: Status) => void
 }) {
+  const options = STATUSES.filter((status) => status.value !== 'skipped' || props.skippable !== false)
   return (
     <div
       className={`choices choices-${props.variant}`}
       data-has-value={props.value !== undefined}
+      data-count={options.length}
       role="group"
       aria-label={props.label}
     >
-      {STATUSES.map((status) => (
+      {options.map((status) => (
         <button
           key={status.value}
           type="button"

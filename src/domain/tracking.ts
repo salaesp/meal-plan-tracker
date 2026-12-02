@@ -11,7 +11,8 @@ export interface StatusInfo {
 export const STATUSES: readonly StatusInfo[] = [
   { value: 'done', label: 'Como el plan', points: 1 },
   { value: 'partial', label: 'Parecido', points: 0.5 },
-  { value: 'failed', label: 'Distinto', points: 0 },
+  { value: 'failed', label: 'Comí otra cosa', points: 0 },
+  { value: 'skipped', label: 'No la comí', points: 0 },
 ]
 
 export const statusInfo = (status: Status) => STATUSES.find((entry) => entry.value === status)!
@@ -338,7 +339,10 @@ export function deletePlan(data: AppData, planId: string): AppData {
 
 export interface Score {
   total: number
+  /** Comidas que cuentan para el cumplimiento (sin las que no se comieron). */
   marked: number
+  /** Comidas con algún estado, incluidas las que no se comieron. */
+  logged: number
   counts: Record<Status, number>
   points: number
   /** 0 a 1; `null` si no hay nada registrado. */
@@ -348,10 +352,10 @@ export interface Score {
 function toScore(counts: Record<Status, number>, total: number): Score {
   const marked = counts.done + counts.partial + counts.failed
   const points = counts.done + counts.partial * 0.5
-  return { total, marked, counts, points, ratio: marked ? points / marked : null }
+  return { total, marked, logged: marked + counts.skipped, counts, points, ratio: marked ? points / marked : null }
 }
 
-const emptyCounts = (): Record<Status, number> => ({ done: 0, partial: 0, failed: 0 })
+const emptyCounts = (): Record<Status, number> => ({ done: 0, partial: 0, failed: 0, skipped: 0 })
 
 export function scoreEntries(entries: (ItemLog | undefined)[]): Score {
   const counts = emptyCounts()
@@ -379,7 +383,7 @@ export function missedDay(data: AppData, date: string): MissedDay | null {
   if (!data.days[previous]) return null
   if (data.dismissedMissedDay && data.dismissedMissedDay >= previous) return null
   const score = dayScore(data, previous)
-  const missing = score.total - score.marked
+  const missing = score.total - score.logged
   return missing > 0 ? { date: previous, missing } : null
 }
 
@@ -445,13 +449,28 @@ export function weekScore(rows: WeekRow[]): Score {
   )
 }
 
+const offPlan = (row: WeekRow) => row.score.ratio !== null && row.score.ratio < 1
+
+/**
+ * Qué se alejó más del plan. Las comidas agregadas no compiten: no estaban en el plan,
+ * así que lo normal es que salgan "distintas" y siempre ganarían.
+ */
+export function planDeviation(rows: WeekRow[]): { hardest: WeekRow | null; onlyAdded: boolean } {
+  const planRows = rows.filter((row) => !row.isAdded)
+  const scored = planRows.filter((row) => row.score.marked >= 2 && offPlan(row))
+  const hardest = scored.length ? scored.reduce((a, b) => (b.score.ratio! < a.score.ratio! ? b : a)) : null
+  const added = rows.find((row) => row.isAdded)
+  return { hardest, onlyAdded: !planRows.some(offPlan) && Boolean(added && offPlan(added)) }
+}
+
+export const ONLY_ADDED_NOTE = 'Lo único fuera del plan fueron las comidas agregadas.'
+
 /** Una frase que mira hacia adelante, sin porcentajes. */
 export function weekInsight(rows: WeekRow[]): string | null {
-  const scored = rows.filter((row) => row.score.marked >= 2)
-  if (!scored.length) return null
-  const hardest = scored.reduce((a, b) => (b.score.ratio! < a.score.ratio! ? b : a))
-  if (hardest.score.ratio === 1) return 'Todo lo registrado fue como el plan.'
-  return `Lo que más cuesta esta semana: ${hardest.label.toLowerCase()}.`
+  const { hardest, onlyAdded } = planDeviation(rows)
+  if (hardest) return `Lo que más se alejó del plan esta semana: ${hardest.label.toLowerCase()}.`
+  if (onlyAdded) return ONLY_ADDED_NOTE
+  return rows.some((row) => !row.isAdded && row.score.marked >= 2) ? 'Todo lo registrado fue como el plan.' : null
 }
 
 export function countsText(score: Score): string {
@@ -469,7 +488,7 @@ export function weekSummary(data: AppData, dates: string[], today: string): stri
   const total = weekScore(rows)
   const lines = [
     `Seguimiento ${formatDay(past[0]!)} al ${formatDay(past.at(-1)!)}`,
-    `Registradas: ${total.marked} de ${total.total} (${countsText(total)})`,
+    `Registradas: ${total.logged} de ${total.total} (${countsText(total)})`,
   ]
   if (total.ratio !== null) {
     lines.push(`Cumplimiento de lo registrado: ${Math.round(total.ratio * 100)}%`)
@@ -488,7 +507,7 @@ export function weekSummary(data: AppData, dates: string[], today: string): stri
       const note = entry?.note?.trim()
       const notable = (entry?.status && entry.status !== 'done') || note || context.length
       if (!notable) continue
-      const state = entry?.status ? statusInfo(entry.status).label.toLowerCase() : 'no la hice'
+      const state = entry?.status ? statusInfo(entry.status).label.toLowerCase() : 'sin registrar'
       const extra = [note, context.length ? `[${context.join(', ').toLowerCase()}]` : ''].filter(Boolean).join(' ')
       parts.push(`  ${itemTitle(plan, item)}: ${state}${extra ? ` — ${extra}` : ''}`)
     }

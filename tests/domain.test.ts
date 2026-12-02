@@ -289,13 +289,13 @@ describe('registro diario', () => {
     expect(data.days[date]?.items.cena?.context).toEqual({ hunger: 'Mucha' })
   })
 
-  it('la frase semanal señala lo que más cuesta', () => {
+  it('la frase semanal señala lo que más se alejó del plan', () => {
     let data = initialData()
     for (const day of ['2026-11-23', '2026-11-24']) {
       data = toggleStatus(data, day, 'desayuno', 'done')
       data = toggleStatus(data, day, 'merienda', 'failed')
     }
-    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Lo que más cuesta esta semana: merienda.')
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Lo que más se alejó del plan esta semana: merienda.')
   })
 
   it('desmarca al tocar dos veces y conserva la nota', () => {
@@ -321,10 +321,10 @@ describe('registro diario', () => {
     data = toggleStatus(data, '2026-11-27', 'almuerzo', 'done')
     const summary = weekSummary(data, weekDates(date), date)
     expect(summary).toContain('Lun 23/11 al Jue 26/11')
-    expect(summary).toContain('Registradas: 2 de 32 (como el plan 1, distinto 1)')
+    expect(summary).toContain('Registradas: 2 de 32 (como el plan 1, comí otra cosa 1)')
     expect(summary).toContain('Cumplimiento de lo registrado: 50%')
     expect(summary).toContain('Entrené')
-    expect(summary).toContain('Cena: distinto — [afuera]')
+    expect(summary).toContain('Cena: comí otra cosa — [afuera]')
     expect(summary).toContain('Algo más: 18:30 pizza')
     expect(summary).not.toContain('Vie 27/11')
   })
@@ -334,8 +334,8 @@ describe('registro diario', () => {
     data = setItem(data, date, dessertKey('almuerzo'), { note: 'flan en vez de fruta' })
     expect(data.days[date]?.items.almuerzo?.note).toBe('mitad de arroz')
     const summary = weekSummary(data, [date], date)
-    expect(summary).toContain('Almuerzo: no la hice — mitad de arroz')
-    expect(summary).toContain('Postre (Almuerzo): no la hice — flan en vez de fruta')
+    expect(summary).toContain('Almuerzo: sin registrar — mitad de arroz')
+    expect(summary).toContain('Postre (Almuerzo): sin registrar — flan en vez de fruta')
   })
 })
 
@@ -366,6 +366,17 @@ describe('comidas agregadas', () => {
     expect(dayScore(data, date).total).toBe(8)
   })
 
+  it('no ganan la frase de lo que más se alejó, aunque sean lo más desviado', () => {
+    let data = initialData()
+    for (const day of ['2026-11-23', '2026-11-24']) {
+      data = toggleStatus(data, day, 'desayuno', 'done')
+      data = addMeal(data, day, `x-${day}`, { name: 'Helado', status: 'failed' })
+    }
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Lo único fuera del plan fueron las comidas agregadas.')
+    data = ['2026-11-23', '2026-11-24'].reduce((next, day) => toggleStatus(next, day, 'merienda', 'partial'), data)
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Lo que más se alejó del plan esta semana: merienda.')
+  })
+
   it('aparecen en la semana, en el resumen del período y en el texto', () => {
     let data = toggleStatus(initialData(), date, 'desayuno', 'done')
     data = addMeal(data, date, 'x1', { name: 'Helado', status: 'failed' })
@@ -376,8 +387,8 @@ describe('comidas agregadas', () => {
     expect(added.score).toMatchObject({ marked: 2, total: 2, points: 1 })
     const summary = weekSummary(data, weekDates(date), date)
     expect(summary).toContain('Registradas: 3 de')
-    expect(summary).toContain('Agregada: Helado: distinto')
-    expect(summary).toContain('Comidas agregadas: como el plan 1, distinto 1')
+    expect(summary).toContain('Agregada: Helado: comí otra cosa')
+    expect(summary).toContain('Comidas agregadas: como el plan 1, comí otra cosa 1')
     expect(weekRows(data, [addDays(date, -1)]).some((row) => row.isAdded)).toBe(false)
   })
 
@@ -604,6 +615,47 @@ describe('borrar planes', () => {
     expect(activePlanId(merged)).toBe('plan-viejo')
     expect(merged.plans.some((plan) => plan.id === 'plan-viejo')).toBe(true)
     expect(merged.deletedPlans).toBeUndefined()
+  })
+})
+
+describe('no la comí', () => {
+  const date = '2026-11-26'
+  const withSkippedDessert = () => {
+    let data = toggleStatus(initialData(), date, 'almuerzo', 'done')
+    data = toggleStatus(data, date, dessertKey('almuerzo'), 'skipped')
+    return data
+  }
+
+  it('queda registrada pero no suma ni resta al cumplimiento', () => {
+    expect(dayScore(withSkippedDessert(), date)).toMatchObject({ marked: 1, logged: 2, ratio: 1 })
+    expect(dayScore(withSkippedDessert(), date).counts.skipped).toBe(1)
+  })
+
+  it('no genera aviso de comida sin registrar', () => {
+    const total = dayScore(withSkippedDessert(), date).total
+    expect(missedDay(withSkippedDessert(), '2026-11-27')).toEqual({ date, missing: total - 2 })
+  })
+
+  it('se conserva al guardar y al leer', () => {
+    const data = withSkippedDessert()
+    expect(parseData(JSON.stringify(data))?.days[date]?.items[dessertKey('almuerzo')]?.status).toBe('skipped')
+  })
+
+  it('el texto para la nutricionista la nombra aparte de lo que no se registró', () => {
+    const data = toggleStatus(withSkippedDessert(), date, 'cena', 'skipped')
+    const summary = weekSummary(data, weekDates(date), date)
+    expect(summary).toContain('Registradas: 3 de')
+    expect(summary).toContain('Cena: no la comí')
+    expect(summary).toContain('Postre (Almuerzo): no la comí')
+  })
+
+  it('una fila donde casi todo se salteó no se señala como lo que más se alejó', () => {
+    let data = initialData()
+    for (const day of ['2026-11-23', '2026-11-24', '2026-11-25']) {
+      data = toggleStatus(data, day, dessertKey('almuerzo'), 'skipped')
+      data = toggleStatus(data, day, 'cena', 'done')
+    }
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Todo lo registrado fue como el plan.')
   })
 })
 

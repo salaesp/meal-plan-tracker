@@ -3,7 +3,7 @@ import { seedPlan } from '../src/data/seedPlan'
 import { addDays } from '../src/domain/dates'
 import { mergeData } from '../src/domain/merge'
 import { cardCopy, periodDates, periodSummary, trainingCopy, weekTraining } from '../src/domain/summary'
-import { checklist, setItem, setTrainingGoal, toggleTrained } from '../src/domain/tracking'
+import { addMeal, checklist, setItem, setTrainingGoal, toggleTrained } from '../src/domain/tracking'
 import type { AppData } from '../src/domain/types'
 import { initialData, parseData } from '../src/store/storage'
 
@@ -78,8 +78,34 @@ describe('resumen del período', () => {
     const copy = cardCopy(summary, '2 – 8 nov')
     expect(copy.eyebrow).toBe('Mi semana · 2 – 8 nov')
     expect(copy.title).toBe('7 de 7 días bien encaminados')
-    expect(copy.note).toBe('Lo que más costó: cena.')
+    expect(copy.note).toBe('Lo que más se alejó del plan: cena.')
     expect(copy.percent).toBe(Math.round(((keys.length - 1) / keys.length) * 100))
+  })
+
+  it('las comidas agregadas no ganan la frase, y si son lo único fuera del plan lo dice', () => {
+    let data = base()
+    for (const date of periodDates(MONDAY, addDays(MONDAY, 6))) {
+      for (const item of checklist(seedPlan)) data = setItem(data, date, item.key, { status: 'done' })
+      data = addMeal(data, date, `x-${date}`, { name: 'Helado', status: 'failed' })
+    }
+    const summary = periodSummary(data, MONDAY, addDays(MONDAY, 6))
+    expect(summary.hardest).toBeNull()
+    expect(summary.onlyAddedOff).toBe(true)
+    expect(cardCopy(summary, '').note).toBe('Lo único fuera del plan fueron las comidas agregadas.')
+  })
+
+  it('lo que no se comió no cuenta como desvío en la tarjeta', () => {
+    let data = base()
+    for (const date of periodDates(MONDAY, addDays(MONDAY, 6))) {
+      for (const item of checklist(seedPlan)) {
+        data = setItem(data, date, item.key, { status: item.key === 'cena' ? 'skipped' : 'done' })
+      }
+    }
+    const summary = periodSummary(data, MONDAY, addDays(MONDAY, 6))
+    expect(summary.hardest).toBeNull()
+    expect(summary.score.counts.skipped).toBe(7)
+    expect(cardCopy(summary, '').note).toBe('Todo lo registrado fue como el plan.')
+    expect(cardCopy(summary, '').percent).toBe(100)
   })
 
   it('sin registros lo dice', () => {
