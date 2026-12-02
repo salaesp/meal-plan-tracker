@@ -7,7 +7,7 @@ import { periodDates, periodSummary } from '../domain/summary'
 import { weekSummary } from '../domain/tracking'
 import type { AppData } from '../domain/types'
 
-type Period = 'week' | 'last'
+type Period = 'week' | 'last' | 'range'
 
 const DEFAULT_DAYS = 60
 const MAX_DAYS = 365
@@ -26,22 +26,26 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
   const [period, setPeriod] = useState<Period>('week')
   // Lo que está escrito en "Últimos N días" (puede quedar vacío mientras se tipea).
   const [daysText, setDaysText] = useState(String(DEFAULT_DAYS))
-  const [byDate, setByDate] = useState(false)
-  const [customFrom, setCustomFrom] = useState(addDays(today, 1 - DEFAULT_DAYS))
+  const [rangeFrom, setRangeFrom] = useState(addDays(today, 1 - DEFAULT_DAYS))
+  const [rangeTo, setRangeTo] = useState(today)
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const [manual, setManual] = useState(false)
   useCloseOnBack(onClose)
   const panel = useRef<HTMLDivElement>(null)
+  const daysInput = useRef<HTMLInputElement>(null)
   useSheetDismiss(panel, onClose)
 
   const days = Math.min(MAX_DAYS, Math.max(1, Math.round(Number(daysText)) || 1))
   const setDays = (value: number) => setDaysText(String(Math.min(MAX_DAYS, Math.max(1, value))))
   const [from, to] = useMemo((): [string, string] => {
     if (period === 'week') return [week[0]!, week[6]! < today ? week[6]! : today]
-    if (byDate) return [customFrom <= today ? customFrom : today, today]
+    if (period === 'range') {
+      const end = rangeTo <= today ? rangeTo : today
+      return [rangeFrom <= end ? rangeFrom : end, end]
+    }
     return [addDays(today, 1 - days), today]
-  }, [period, byDate, customFrom, days, week, today])
+  }, [period, rangeFrom, rangeTo, days, week, today])
   const rangeDays = Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000) + 1
   const summary = useMemo(() => periodSummary(data, from, to), [data, from, to])
   const empty = summary.score.marked === 0
@@ -100,10 +104,18 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
     }
   }
 
-  const options: { value: Period; label: string }[] = [
-    { value: 'week', label: week.includes(today) ? 'Esta semana' : 'Esa semana' },
-    { value: 'last', label: 'Últimos días' },
-  ]
+  const choose = (next: Period) => {
+    // El rango arranca con las fechas que se estaban viendo.
+    if (next === 'range' && period !== 'range') {
+      setRangeFrom(from)
+      setRangeTo(to)
+    }
+    setPeriod(next)
+  }
+  // Al elegir "Últimos N días" queda listo para escribir la cantidad.
+  useEffect(() => {
+    if (period === 'last') daysInput.current?.focus()
+  }, [period])
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -122,63 +134,47 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
           </button>
         </header>
 
-        <div className="chips" role="group" aria-label="Período">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className="chip"
-              aria-pressed={period === option.value}
-              onClick={() => setPeriod(option.value)}
-            >
-              {option.label}
+        <div className="chips share-periods" role="group" aria-label="Período">
+          <button type="button" className="chip" aria-pressed={period === 'week'} onClick={() => choose('week')}>
+            Semana
+          </button>
+          {period === 'last' ? (
+            // Elegida, la opción se vuelve editable: el número se escribe en el mismo chip.
+            <label className="chip chip-days">
+              Últimos
+              <input
+                ref={daysInput}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_DAYS}
+                value={daysText}
+                aria-label="Cantidad de días"
+                onChange={(event) => setDaysText(event.target.value)}
+                onBlur={() => setDays(days)}
+                onFocus={(event) => event.target.select()}
+              />
+              días
+            </label>
+          ) : (
+            <button type="button" className="chip" aria-pressed={false} onClick={() => choose('last')}>
+              Últimos {days} días
             </button>
-          ))}
+          )}
+          <button type="button" className="chip" aria-pressed={period === 'range'} onClick={() => choose('range')}>
+            Rango
+          </button>
         </div>
-        {period === 'last' && (
-          <div className="share-last">
-            {byDate ? (
-              <label className="field share-from">
-                Desde el
-                <input type="date" value={customFrom} max={today} onChange={(event) => event.target.value && setCustomFrom(event.target.value)} />
-              </label>
-            ) : (
-              <div className="share-days">
-                Últimos
-                <div className="stepper" role="group" aria-label="Cantidad de días">
-                  <button type="button" aria-label="Un día menos" disabled={days <= 1} onClick={() => setDays(days - 1)}>
-                    <Icon name="minus" size={18} />
-                  </button>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_DAYS}
-                    value={daysText}
-                    aria-label="Días"
-                    onChange={(event) => setDaysText(event.target.value)}
-                    onBlur={() => setDays(days)}
-                    onFocus={(event) => event.target.select()}
-                  />
-                  <button type="button" aria-label="Un día más" disabled={days >= MAX_DAYS} onClick={() => setDays(days + 1)}>
-                    <Icon name="plus" size={18} />
-                  </button>
-                </div>
-                días
-              </div>
-            )}
-            <button
-              type="button"
-              className="link"
-              onClick={() => {
-                // Al cambiar de modo, el otro arranca con el mismo rango que se estaba viendo.
-                if (byDate) setDays(rangeDays)
-                else setCustomFrom(from)
-                setByDate(!byDate)
-              }}
-            >
-              {byDate ? 'Elegir cantidad de días' : 'Elegir fecha de inicio'}
-            </button>
+        {period === 'range' && (
+          <div className="share-dates">
+            <label className="field">
+              Desde
+              <input type="date" value={rangeFrom} max={rangeTo} onChange={(event) => event.target.value && setRangeFrom(event.target.value)} />
+            </label>
+            <label className="field">
+              Hasta
+              <input type="date" value={rangeTo} min={rangeFrom} max={today} onChange={(event) => event.target.value && setRangeTo(event.target.value)} />
+            </label>
           </div>
         )}
         <p className="share-range" aria-live="polite">

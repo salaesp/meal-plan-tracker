@@ -3366,66 +3366,61 @@ a.desk-day.selected:hover {
 
 /* ---------- Compartir resumen ---------- */
 
-.share-last {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-top: 0.75rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--r-lg);
-  background: var(--sunk);
+/* Las tres opciones entran en una fila aun con "Últimos N días" abierto. */
+.share-periods {
+  gap: 0.35rem;
 }
 
-.share-from {
-  flex: 1 1 12rem;
-  margin: 0.5rem 0;
+.share-periods .chip {
+  padding-right: 0.8rem;
+  padding-left: 0.8rem;
 }
 
-.share-from input {
-  background: var(--surface);
+.chip.chip-days {
+  gap: 0.3rem;
+  padding-right: 0.45rem;
+  padding-left: 0.8rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: text;
 }
 
-.share-days {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-weight: 700;
-}
-
-.share-days .stepper {
-  background: var(--surface);
-}
-
-.share-days .stepper button {
-  background: var(--sunk);
-}
-
-.share-days .stepper input {
-  width: 3.5ch;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
+.chip-days input {
+  width: calc(3ch + 0.7rem);
+  min-height: 2rem;
+  padding: 0 0.35rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--on-accent) 20%, transparent);
+  color: inherit;
   text-align: center;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
   appearance: textfield;
 }
 
-.share-days .stepper input:focus-visible {
-  border-bottom-color: var(--accent);
+.chip-days input:focus-visible {
+  border-color: currentColor;
 }
 
-.share-days .stepper input::-webkit-inner-spin-button,
-.share-days .stepper input::-webkit-outer-spin-button {
+.chip-days input::-webkit-inner-spin-button,
+.chip-days input::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.share-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.share-dates .field {
+  min-width: 0;
+  margin: 0.5rem 0 0;
 }
 
 .share-range {
