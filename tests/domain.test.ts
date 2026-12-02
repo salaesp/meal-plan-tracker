@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { seedPlan } from '../src/data/seedPlan'
-import { addDays, isISODate, weekDates } from '../src/domain/dates'
+import { addDays, addMonths, daysBetween, isISODate, lastSpanStart, monthName, weekDates } from '../src/domain/dates'
 import { finalizeDraft } from '../src/domain/draft'
 import { mergeData } from '../src/domain/merge'
 import { mealSummary, parsePlan, parseWater, planFromExtraction, sectionHint } from '../src/domain/parsing'
@@ -69,6 +69,23 @@ describe('fechas', () => {
   it('cruza meses y rechaza fechas imposibles', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
     expect(isISODate('2026-02-30')).toBe(false)
+  })
+})
+
+describe('períodos para compartir', () => {
+  it('cuenta los últimos días, semanas y meses incluyendo hoy', () => {
+    expect(lastSpanStart('2026-12-02', 45, 'days')).toBe('2026-10-19')
+    expect(lastSpanStart('2026-12-02', 6, 'weeks')).toBe('2026-10-22')
+    expect(lastSpanStart('2026-12-02', 2, 'months')).toBe('2026-10-03')
+    expect(daysBetween('2026-10-19', '2026-12-02')).toBe(45)
+    expect(daysBetween('2026-12-02', '2026-12-02')).toBe(1)
+  })
+
+  it('suma meses sin pasarse del último día', () => {
+    expect(addMonths('2026-03-31', -1)).toBe('2026-02-28')
+    expect(addMonths('2026-12-01', -1)).toBe('2026-11-01')
+    expect(addMonths('2026-01-15', -2)).toBe('2025-11-15')
+    expect(monthName('2026-11-01')).toBe('Noviembre')
   })
 })
 

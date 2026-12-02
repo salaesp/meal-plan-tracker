@@ -3366,60 +3366,145 @@ a.desk-day.selected:hover {
 
 /* ---------- Compartir resumen ---------- */
 
-/* Las tres opciones entran en una fila aun con "Últimos N días" abierto. */
-.share-periods {
-  gap: 0.35rem;
+.share-sheet > .segmented {
+  margin-top: 0.25rem;
 }
 
-.share-periods .chip {
-  padding-right: 0.8rem;
-  padding-left: 0.8rem;
+.share-last {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--r-lg);
+  background: var(--sunk);
 }
 
-.chip.chip-days {
-  gap: 0.3rem;
-  padding-right: 0.45rem;
-  padding-left: 0.8rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  cursor: text;
+.share-phrase {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
 }
 
-.chip-days input {
-  width: calc(3ch + 0.7rem);
-  min-height: 2rem;
-  padding: 0 0.35rem;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--on-accent) 20%, transparent);
-  color: inherit;
+.share-phrase input {
+  width: calc(2ch + 1rem);
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  background: var(--surface);
+  color: var(--accent);
   text-align: center;
-  font-size: 0.95rem;
-  font-weight: 700;
+  font: inherit;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
   appearance: textfield;
 }
 
-.chip-days input:focus-visible {
-  border-color: currentColor;
-}
-
-.chip-days input::-webkit-inner-spin-button,
-.chip-days input::-webkit-outer-spin-button {
+.share-phrase input::-webkit-inner-spin-button,
+.share-phrase input::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-.share-dates {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
+.share-last .segmented {
+  width: min(100%, 18rem);
+  background: var(--surface);
 }
 
-.share-dates .field {
-  min-width: 0;
+.share-last .segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.share-dates {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.share-dates .chips {
+  gap: 0.35rem;
+}
+
+.share-dates .chip {
+  padding-right: 0.8rem;
+  padding-left: 0.8rem;
+}
+
+.range-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.range-calendar-head .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.range-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 0.2rem;
+  margin-top: 0.35rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.range-calendar-weekday {
+  padding-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.range-calendar-grid button {
+  height: 2.6rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.range-calendar-grid button:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+
+.range-calendar-grid button.in {
+  background: var(--accent-soft);
+}
+
+.range-calendar-grid button.start,
+.range-calendar-grid button.end {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.range-calendar-grid button.start {
+  border-radius: 999px 0 0 999px;
+}
+
+.range-calendar-grid button.end {
+  border-radius: 0 999px 999px 0;
+}
+
+.range-calendar-grid button.start.end {
+  border-radius: 999px;
+}
+
+.range-calendar-grid button.today {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.range-calendar .hint {
   margin: 0.5rem 0 0;
 }
 

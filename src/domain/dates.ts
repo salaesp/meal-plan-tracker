@@ -67,6 +67,43 @@ export function formatRange(from: string, to: string): string {
   return `${first} – ${end.getDate()} ${month(end)}`
 }
 
+/** "noviembre 2026". */
+export function monthTitle(iso: string): string {
+  const date = parseISODate(iso)
+  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+}
+
+/** "Noviembre". */
+export function monthName(iso: string): string {
+  const name = MONTHS[parseISODate(iso).getMonth()]!
+  return name[0]!.toUpperCase() + name.slice(1)
+}
+
+/** Suma meses; si el día no existe en el mes de destino (31 de abril), queda en el último. */
+export function addMonths(iso: string, amount: number): string {
+  const date = parseISODate(iso)
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + amount)
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, lastDay))
+  return toISODate(date)
+}
+
+/** Cantidad de días de `from` a `to`, contando los dos. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000) + 1
+}
+
+export type SpanUnit = 'days' | 'weeks' | 'months'
+
+/** Primer día de "los últimos N días/semanas/meses" que terminan en `today` (incluido). */
+export function lastSpanStart(today: string, amount: number, unit: SpanUnit): string {
+  if (unit === 'days') return addDays(today, 1 - amount)
+  if (unit === 'weeks') return addDays(today, 1 - 7 * amount)
+  return addDays(addMonths(today, -amount), 1)
+}
+
 export function weekdayInitial(iso: string): string {
   return ['D', 'L', 'M', 'M', 'J', 'V', 'S'][parseISODate(iso).getDay()] ?? ''
 }
