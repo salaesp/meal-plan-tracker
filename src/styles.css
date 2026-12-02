@@ -2385,20 +2385,78 @@ fieldset textarea {
   opacity: 0.7;
 }
 
-.week .training-row th,
-.week .training-row td {
-  border-top: 1px solid var(--line);
-}
-
-.cell.trained {
-  color: var(--training);
-}
-
 .week .count {
   padding-right: 0.6rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* ---------- Entrenamientos de la semana ---------- */
+
+.training-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.training-strip-count {
+  display: grid;
+  min-width: 3.1rem;
+  line-height: 1.15;
+}
+
+.training-strip-count b {
+  color: var(--training);
+  font-family: var(--font-display, inherit);
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.training-strip-count span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.training-strip-days {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-strip-days li {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.training-strip-days i {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  opacity: 0.6;
+}
+
+.training-strip-days li.on i {
+  border-color: var(--training);
+  background: var(--training);
+  color: var(--surface);
+  opacity: 1;
 }
 
 /* ---------- Barra superior y ajustes ---------- */

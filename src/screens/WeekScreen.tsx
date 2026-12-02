@@ -2,6 +2,7 @@ import { DateNav, ProgressRing } from '../components/common'
 import { Icon, StatusIcon } from '../components/icons'
 import { addDays, formatDay, formatRange, weekDates, weekdayInitial } from '../domain/dates'
 import { STATUSES, statusInfo, weekInsight, weekRows, weekScore } from '../domain/tracking'
+import { trainingGoal } from '../domain/summary'
 import type { AppData } from '../domain/types'
 
 export function WeekScreen({ data, date, today }: { data: AppData; date: string; today: string }) {
@@ -12,6 +13,8 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
   const total = weekScore(pastRows)
   const insight = weekInsight(pastRows)
   const next = addDays(dates[0]!, 7)
+  const count = dates.filter((day) => data.days[day]?.trained).length
+  const goal = trainingGoal(data)
 
   return (
     <>
@@ -112,24 +115,28 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
                 </tr>
               )
             })}
-            <tr className="training-row">
-              <th scope="row">Entreno</th>
-              {dates.map((day) => {
-                const trained = Boolean(data.days[day]?.trained)
-                return (
-                  <td key={day} className={day === today ? 'today' : undefined}>
-                    <span className={`cell ${trained ? 'trained' : day <= today ? 'empty' : ''}`} role="img" aria-label={trained ? 'Entrenaste' : 'No entrenaste'}>
-                      {trained && <Icon name="entreno" size={20} />}
-                    </span>
-                  </td>
-                )
-              })}
-              <td className="count">{dates.filter((day) => data.days[day]?.trained).length || '—'}</td>
-            </tr>
           </tbody>
         </table>
       </div>
       <p className="hint">Lo que queda vacío cuenta como "no la hice" y no entra en el cumplimiento.</p>
+
+      <section className="training-strip" aria-label="Entrenamientos de la semana">
+        <div className="training-strip-count">
+          <b>{goal ? `${count}/${goal}` : count}</b>
+          <span>{count === 1 ? 'entreno' : 'entrenos'}</span>
+        </div>
+        <ol className="training-strip-days">
+          {dates.map((day) => {
+            const on = Boolean(data.days[day]?.trained)
+            return (
+              <li key={day} className={on ? 'on' : undefined} aria-label={`${formatDay(day)}: ${on ? 'entrenaste' : 'no entrenaste'}`}>
+                <i aria-hidden="true">{on && <Icon name="done" size={12} />}</i>
+                <span aria-hidden="true">{weekdayInitial(day)}</span>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
     </>
   )
 }

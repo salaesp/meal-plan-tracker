@@ -3,7 +3,7 @@
  * La paleta es fija (no sigue el tema): es una imagen que se manda por chat.
  */
 import { formatRange, parseISODate } from '../domain/dates'
-import { cardCopy, GOOD_DAY, type PeriodSummary } from '../domain/summary'
+import { cardCopy, GOOD_DAY, type CardCopy, type PeriodSummary } from '../domain/summary'
 
 const WIDTH = 360
 const SCALE = 3
@@ -173,39 +173,34 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   y += 20
 
   // Hábitos: los que el plan tiene.
-  const habits: { value: string; label: string; pips?: boolean[] }[] = []
+  const habits: { value: string; label: string }[] = []
   if (summary.water) {
     const liters = summary.water.liters.toLocaleString('es-AR')
     habits.push({ value: `${summary.water.met}/${summary.water.days}`, label: `días con ${liters} L de agua` })
   }
-  habits.push({ value: copy.training.value, label: copy.training.label, pips: copy.training.weeks })
   if (summary.supplements) {
     habits.push({ value: `${summary.supplements.complete}/${summary.supplements.days}`, label: 'días con suplementos' })
   }
-  const habitW = (INNER - 8 * (habits.length - 1)) / habits.length
-  ctx.font = font(400, 12)
-  const habitLabels = habits.map((habit) => wrap(ctx, habit.label, habitW - 20))
-  const pipRows = (pips: boolean[] = []) => (pips.length ? Math.ceil(pips.length / Math.floor((habitW - 20 + 3) / 15)) : 0)
-  const habitH = Math.max(...habits.map((habit, index) => 30 + habitLabels[index]!.length * 15 + pipRows(habit.pips) * 9)) + 10
-  habits.forEach((habit, index) => {
-    const x = PAD + index * (habitW + 8)
-    ctx.fillStyle = C.box
-    box(ctx, x, y, habitW, habitH, 12)
-    ctx.fill()
-    ctx.fillStyle = C.ink
-    ctx.font = font(600, 16)
-    ctx.fillText(habit.value, x + 10, y + 9)
-    ctx.fillStyle = C.soft
+  if (habits.length) {
+    const habitW = (INNER - 8 * (habits.length - 1)) / habits.length
     ctx.font = font(400, 12)
-    habitLabels[index]!.forEach((line, row) => ctx.fillText(line, x + 10, y + 30 + row * 15))
-    const perRow = Math.max(1, Math.floor((habitW - 20 + 3) / 15))
-    habit.pips?.forEach((met, pip) => {
-      ctx.fillStyle = met ? C.done : C.line
-      box(ctx, x + 10 + (pip % perRow) * 15, y + 34 + habitLabels[index]!.length * 15 + Math.floor(pip / perRow) * 9, 12, 5, 2.5)
+    const habitLabels = habits.map((habit) => wrap(ctx, habit.label, habitW - 20))
+    const habitH = Math.max(...habitLabels.map((label) => 30 + label.length * 15)) + 10
+    habits.forEach((habit, index) => {
+      const x = PAD + index * (habitW + 8)
+      ctx.fillStyle = C.box
+      box(ctx, x, y, habitW, habitH, 12)
       ctx.fill()
+      ctx.fillStyle = C.ink
+      ctx.font = font(600, 16)
+      ctx.fillText(habit.value, x + 10, y + 9)
+      ctx.fillStyle = C.soft
+      ctx.font = font(400, 12)
+      habitLabels[index]!.forEach((line, row) => ctx.fillText(line, x + 10, y + 30 + row * 15))
     })
-  })
-  y += habitH + 20
+    y += habitH + 8
+  }
+  y += trainingBlock(ctx, summary, copy.training, y) + 20
 
   if (copy.note) {
     ctx.font = font(500, 15.5, DISPLAY)
@@ -229,13 +224,93 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   return footerY + 13 + 22
 }
 
+/** Entrenamientos: el conteo y, debajo, un círculo por día (lleno = entrené), una fila por semana. */
+function trainingBlock(ctx: Ctx, summary: PeriodSummary, copy: CardCopy['training'], y: number): number {
+  const top = y
+  const left = PAD + 10
+  const inner = INNER - 20
+  ctx.textBaseline = 'top'
+  ctx.font = font(600, 16)
+  const valueW = ctx.measureText(copy.value).width
+  ctx.font = font(400, 12)
+  const inline = ctx.measureText(copy.label).width <= inner - valueW - 8
+  const labelLines = inline ? [] : wrap(ctx, copy.label, inner)
+  const head = inline ? 28 : 28 + labelLines.length * 15
+  const weeks = summary.weeks.map((week) => week.dates)
+  const multi = weeks.length > 1
+  const tag = multi ? 26 : 0
+  const slot = (inner - tag) / 7
+  const d = multi ? (weeks.length <= 4 ? 16 : weeks.length <= 8 ? 12 : 9) : Math.min(26, slot - 6)
+  const pitch = d + (multi ? 6 : 0)
+  const letters = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+  const trained = new Set(summary.days.filter((day) => day.trained).map((day) => day.date))
+  const lettersH = 16
+  const gridH = weeks.length * pitch
+  const height = 10 + head + (multi ? lettersH : 0) + gridH + (multi ? 0 : lettersH) + 10
+
+  ctx.fillStyle = C.box
+  box(ctx, PAD, top, INNER, height, 12)
+  ctx.fill()
+  ctx.fillStyle = C.ink
+  ctx.font = font(600, 16)
+  ctx.fillText(copy.value, left, top + 9)
+  ctx.fillStyle = C.soft
+  ctx.font = font(400, 12)
+  if (inline) ctx.fillText(copy.label, left + valueW + 8, top + 12)
+  else labelLines.forEach((line, row) => ctx.fillText(line, left, top + 30 + row * 15))
+
+  const drawLetters = (at: number) => {
+    ctx.font = font(600, 10)
+    ctx.fillStyle = C.soft
+    ctx.textAlign = 'center'
+    letters.forEach((letter, column) => {
+      // Con una sola semana parcial, solo las letras de los días que hay.
+      if (multi || weeks[0]!.some((date) => (parseISODate(date).getDay() + 6) % 7 === column)) {
+        ctx.fillText(letter, left + tag + column * slot + slot / 2, at)
+      }
+    })
+    ctx.textAlign = 'left'
+  }
+  let gy = top + 10 + head
+  if (multi) {
+    drawLetters(gy)
+    gy += lettersH
+  }
+  weeks.forEach((dates, row) => {
+    const rowY = gy + row * pitch
+    if (multi) {
+      ctx.font = font(600, 10)
+      ctx.fillStyle = C.soft
+      ctx.fillText(`S${row + 1}`, left, rowY + d / 2 - 6)
+    }
+    for (const date of dates) {
+      const column = (parseISODate(date).getDay() + 6) % 7
+      const cx = left + tag + column * slot + slot / 2
+      const cy = rowY + d / 2
+      ctx.beginPath()
+      if (trained.has(date)) {
+        ctx.fillStyle = C.train
+        ctx.arc(cx, cy, d / 2, 0, Math.PI * 2)
+        ctx.fill()
+      } else {
+        ctx.strokeStyle = C.line
+        ctx.lineWidth = 1.5
+        ctx.arc(cx, cy, d / 2 - 0.75, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+  })
+  if (!multi) drawLetters(gy + gridH + 4)
+  return height
+}
+
 /** Hasta dos semanas: una barra por día, apilada por estado. */
 function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
   const count = summary.days.length
   const gap = count > 7 ? 4 : 7
   const w = (INNER - gap * (count - 1)) / count
   const area = 74
-  summary.days.forEach(({ date, score, trained }, index) => {
+  summary.days.forEach(({ date, score }, index) => {
     const x = PAD + index * (w + gap)
     if (score.total) {
       const full = (score.marked / score.total) * area
@@ -265,20 +340,8 @@ function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
     ctx.textAlign = 'center'
     ctx.fillText(['D', 'L', 'M', 'M', 'J', 'V', 'S'][parseISODate(date).getDay()]!, x + w / 2, y + area + 6)
     ctx.textAlign = 'left'
-    if (trained) dumbbell(ctx, x + w / 2, y + area + 28)
   })
-  return y + area + (summary.days.some((day) => day.trained) ? 40 : 20)
-}
-
-/** Marca de "entrené": una pesa chica centrada en (cx, cy). */
-function dumbbell(ctx: Ctx, cx: number, cy: number) {
-  ctx.fillStyle = C.train
-  box(ctx, cx - 6, cy - 1, 12, 2, 1)
-  ctx.fill()
-  box(ctx, cx - 6.5, cy - 4, 3, 8, 1.2)
-  ctx.fill()
-  box(ctx, cx + 3.5, cy - 4, 3, 8, 1.2)
-  ctx.fill()
+  return y + area + 20
 }
 
 /** Más de dos semanas: calendario de lunes a domingo, coloreado por cumplimiento. */
@@ -295,23 +358,11 @@ function calendar(ctx: Ctx, summary: PeriodSummary, y: number): number {
   y += 16
   const color = (ratio: number | null) =>
     ratio === null ? C.line : ratio >= 0.9 ? C.done : ratio >= GOOD_DAY ? C.good : ratio >= 0.5 ? C.partial : C.failed
-  summary.days.forEach(({ score, trained }, index) => {
+  summary.days.forEach(({ score }, index) => {
     const slot = lead + index
-    const x = PAD + (slot % 7) * (cell + gap)
-    const top = y + Math.floor(slot / 7) * (cell + gap)
     ctx.fillStyle = color(score.ratio)
-    box(ctx, x, top, cell, cell, cell / 4)
+    box(ctx, PAD + (slot % 7) * (cell + gap), y + Math.floor(slot / 7) * (cell + gap), cell, cell, cell / 4)
     ctx.fill()
-    if (trained) {
-      ctx.fillStyle = C.bg
-      ctx.beginPath()
-      ctx.arc(x + cell / 2, top + cell / 2, Math.max(3, cell / 5) + 1.5, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = C.train
-      ctx.beginPath()
-      ctx.arc(x + cell / 2, top + cell / 2, Math.max(3, cell / 5), 0, Math.PI * 2)
-      ctx.fill()
-    }
   })
   y += rows * (cell + gap) + 6
 
@@ -323,7 +374,6 @@ function calendar(ctx: Ctx, summary: PeriodSummary, y: number): number {
     ['75 a 89%', C.good],
     ['50 a 74%', C.partial],
     ['menos de 50%', C.failed],
-    ...(summary.days.some((day) => day.trained) ? ([['entrené', C.train]] as const) : []),
   ] as const) {
     const w = 14 + ctx.measureText(label).width
     if (x + w > PAD + INNER) {
