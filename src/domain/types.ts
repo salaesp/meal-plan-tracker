@@ -1,5 +1,8 @@
-/** Sin estado = no la hice (o todavía no registrada). */
-export type Status = 'done' | 'partial' | 'failed'
+/**
+ * Sin estado = todavía sin registrar. `skipped` es "no la comí": queda registrada,
+ * pero no suma ni resta al cumplimiento.
+ */
+export type Status = 'done' | 'partial' | 'failed' | 'skipped'
 
 export interface Section {
   title: string

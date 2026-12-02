@@ -123,6 +123,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   const detail = [
     ...wrap(ctx, 'Lo parecido cuenta la mitad', textW),
     ...wrap(ctx, `${score.marked} de ${score.total} comidas registradas`, textW),
+    ...(score.counts.skipped ? wrap(ctx, `${score.counts.skipped} sin comer`, textW) : []),
   ]
   let ty = cy - (strong.length * 21 + 4 + detail.length * 18) / 2
   ctx.font = font(600, 16)
@@ -144,7 +145,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   const counts = [
     [score.counts.done, 'Como el plan', C.done],
     [score.counts.partial, 'Parecido', C.partial],
-    [score.counts.failed, 'Distinto', C.failed],
+    [score.counts.failed, 'Comí otra cosa', C.failed],
   ] as const
   const countW = (INNER - 16) / 3
   ctx.font = font(500, 11.5)

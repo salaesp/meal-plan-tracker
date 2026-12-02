@@ -119,7 +119,7 @@ export function AddedMealSheet({ data, update, date, today, mealId, onRemove, on
               Respecto del plan
             </h3>
             <div className="sheet-card">
-              <StatusChoices variant="grid" label="Cómo fue respecto del plan" value={status} onSelect={choose} />
+              <StatusChoices variant="grid" label="Cómo fue respecto del plan" value={status} skippable={false} onSelect={choose} />
             </div>
             <p className="hint">
               Cuenta como una comida más del día: suma al registro y al cumplimiento. Si el plan la permitía (una fruta,
