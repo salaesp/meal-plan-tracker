@@ -3366,8 +3366,73 @@ a.desk-day.selected:hover {
 
 /* ---------- Compartir resumen ---------- */
 
-.share-from {
+.share-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--r-lg);
+  background: var(--sunk);
+}
+
+.share-from {
+  flex: 1 1 12rem;
+  margin: 0.5rem 0;
+}
+
+.share-from input {
+  background: var(--surface);
+}
+
+.share-days {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+}
+
+.share-days .stepper {
+  background: var(--surface);
+}
+
+.share-days .stepper button {
+  background: var(--sunk);
+}
+
+.share-days .stepper input {
+  width: 3.5ch;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.share-days .stepper input:focus-visible {
+  border-bottom-color: var(--accent);
+}
+
+.share-days .stepper input::-webkit-inner-spin-button,
+.share-days .stepper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.share-range {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .share-preview {
