@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_DAY_END, type ReminderMode } from '../domain/reminders'
 import { SettingsIcon, SettingsSection } from './common'
 import { Icon } from './icons'
-import { currentPrefs, disableReminders, enableReminders, pushSupport, sendTestReminder } from '../store/push'
+import { currentPrefs, disableReminders, enableReminders, pushSupport, readPrefs, resyncReminders, sendTestReminder } from '../store/push'
 
 type Choice = ReminderMode | 'off'
 
@@ -36,11 +36,16 @@ export function RemindersSettings() {
 
   useEffect(() => {
     let active = true
-    void currentPrefs().then((prefs) => {
-      if (!active || !prefs) return
-      setChoice(prefs.mode)
-      setDayEnd(prefs.dayEnd)
-    })
+    // Aunque estén apagados o se haya perdido la suscripción, el horario elegido se mantiene.
+    const saved = readPrefs()
+    if (saved) setDayEnd(saved.dayEnd)
+    void resyncReminders()
+      .then(currentPrefs)
+      .then((prefs) => {
+        if (!active || !prefs) return
+        setChoice(prefs.mode)
+        setDayEnd(prefs.dayEnd)
+      })
     return () => {
       active = false
     }

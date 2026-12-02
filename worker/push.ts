@@ -67,9 +67,26 @@ export async function handleSubscribe(request: Request, env: PushEnv, userId: st
   const endpoint = subscription?.endpoint
   const p256dh = subscription?.keys?.p256dh
   const auth = subscription?.keys?.auth
-  const mode = body?.mode
-  const dayEnd = body?.dayEnd
-  const timeZone = body?.timeZone
+  let mode = body?.mode
+  let dayEnd = body?.dayEnd
+  let timeZone = body?.timeZone
+  // Cambio de suscripción desde el service worker (que no conoce las preferencias):
+  // el dispositivo conserva las de la anterior.
+  const oldEndpoint = typeof body?.oldEndpoint === 'string' ? body.oldEndpoint : null
+  if (oldEndpoint && mode === undefined) {
+    try {
+      const old = (await env.DB.prepare('select mode, day_end, time_zone from push_subscription where endpoint = ? and user_id = ?')
+        .bind(oldEndpoint, userId)
+        .first()) as { mode: string; day_end: string; time_zone: string } | null
+      if (old) {
+        mode = old.mode
+        dayEnd = old.day_end
+        timeZone = old.time_zone
+      }
+    } catch {
+      // Sigue y falla abajo por datos inválidos.
+    }
+  }
   if (
     !isPushEndpoint(endpoint) ||
     !isKey(p256dh, 65) ||
@@ -82,7 +99,11 @@ export async function handleSubscribe(request: Request, env: PushEnv, userId: st
     return jsonError(400, 'Datos inválidos.')
   }
   try {
-    return await saveSubscription(env.DB, userId, { endpoint, p256dh, auth, timeZone, mode: mode as ReminderMode, dayEnd })
+    const saved = await saveSubscription(env.DB, userId, { endpoint, p256dh, auth, timeZone, mode: mode as ReminderMode, dayEnd })
+    if (saved.ok && oldEndpoint && oldEndpoint !== endpoint) {
+      await env.DB.prepare('delete from push_subscription where endpoint = ? and user_id = ?').bind(oldEndpoint, userId).run()
+    }
+    return saved
   } catch (error) {
     // Lo más común: falta aplicar la migración 0003_push (`pnpm db:remote`).
     console.error('push', error instanceof Error ? error.message : error)

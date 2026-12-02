@@ -1,7 +1,8 @@
 /**
  * Recordatorios en este dispositivo: permiso, suscripción a Web Push y
- * preferencias. El servidor guarda la suscripción; acá se recuerdan las
- * preferencias solo para mostrarlas en Ajustes.
+ * preferencias. El servidor guarda la suscripción; acá se recuerdan el modo y
+ * el horario aunque la suscripción se pierda o se apaguen los avisos, para
+ * poder restaurarla igual y no volver a los valores por defecto.
  */
 import { DEFAULT_DAY_END, REMINDER_MODES, type ReminderPrefs } from '../domain/reminders'
 
@@ -19,20 +20,34 @@ export function pushSupport(): PushSupport {
   return Notification.permission === 'denied' ? 'denied' : 'ok'
 }
 
-export function readPrefs(): ReminderPrefs | null {
+interface StoredPrefs extends ReminderPrefs {
+  /** `false`: el usuario los apagó. Sin el campo (versiones viejas), están activos. */
+  enabled?: boolean
+}
+
+function readStored(): StoredPrefs | null {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<ReminderPrefs> | null
+    const parsed = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<StoredPrefs> | null
     if (!parsed || !REMINDER_MODES.includes(parsed.mode!)) return null
-    return { mode: parsed.mode!, dayEnd: typeof parsed.dayEnd === 'string' ? parsed.dayEnd : DEFAULT_DAY_END }
+    return {
+      mode: parsed.mode!,
+      dayEnd: typeof parsed.dayEnd === 'string' ? parsed.dayEnd : DEFAULT_DAY_END,
+      enabled: parsed.enabled !== false,
+    }
   } catch {
     return null
   }
 }
 
-function writePrefs(prefs: ReminderPrefs | null) {
+/** Último modo y horario elegidos en este dispositivo, estén o no activos. */
+export function readPrefs(): ReminderPrefs | null {
+  const stored = readStored()
+  return stored && { mode: stored.mode, dayEnd: stored.dayEnd }
+}
+
+function writePrefs(prefs: ReminderPrefs, enabled: boolean) {
   try {
-    if (prefs) window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
-    else window.localStorage.removeItem(PREFS_KEY)
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs, enabled }))
   } catch {
     // Sin almacenamiento solo se pierde lo que muestra Ajustes.
   }
@@ -81,7 +96,7 @@ export async function enableReminders(prefs: ReminderPrefs): Promise<string | nu
   }).catch(() => null)
   if (!response) return 'No hay conexión. Probá de nuevo.'
   if (!response.ok) return `No se pudieron guardar los recordatorios (${await serverError(response)}).`
-  writePrefs(prefs)
+  writePrefs(prefs, true)
   return null
 }
 
@@ -97,7 +112,9 @@ export async function disableReminders(): Promise<string | null> {
     if (!response?.ok) return 'No hay conexión. Probá de nuevo.'
     await subscription.unsubscribe()
   }
-  writePrefs(null)
+  // Se conservan el modo y el horario para cuando se vuelvan a activar.
+  const saved = readPrefs()
+  if (saved) writePrefs(saved, false)
   return null
 }
 
@@ -116,10 +133,26 @@ export async function sendTestReminder(): Promise<string | null> {
   return null
 }
 
-/** Preferencias guardadas, solo si el dispositivo sigue suscripto. */
+/** Preferencias guardadas, solo si los recordatorios están activos y el dispositivo sigue suscripto. */
 export async function currentPrefs(): Promise<ReminderPrefs | null> {
-  if (pushSupport() !== 'ok') return null
+  if (pushSupport() !== 'ok' || !readStored()?.enabled) return null
   const registration = await navigator.serviceWorker.getRegistration()
   const subscription = await registration?.pushManager.getSubscription()
   return subscription && Notification.permission === 'granted' ? readPrefs() : null
+}
+
+let resynced = false
+
+/**
+ * Si los recordatorios están activos en este dispositivo, vuelve a dejarlos
+ * registrados en el servidor con el modo y el horario guardados: la suscripción
+ * puede haber vencido o el servidor haberla dado de baja. No pide permiso ni
+ * hace nada si el usuario los apagó o el permiso ya no está. Una vez por carga.
+ */
+export async function resyncReminders(force = false): Promise<void> {
+  if (resynced && !force) return
+  const stored = readStored()
+  if (!stored?.enabled || pushSupport() !== 'ok' || Notification.permission !== 'granted') return
+  resynced = true
+  await enableReminders({ mode: stored.mode, dayEnd: stored.dayEnd }).catch(() => null)
 }

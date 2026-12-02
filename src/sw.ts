@@ -103,3 +103,26 @@ self.addEventListener('notificationclick', (event) => {
     })(),
   )
 })
+
+// El navegador cambió o venció la suscripción: se vuelve a suscribir y el servidor
+// pasa el modo y el horario de la anterior a la nueva.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const change = event as ExtendableEvent & { oldSubscription?: PushSubscription | null; newSubscription?: PushSubscription | null }
+  event.waitUntil(
+    (async () => {
+      const old = change.oldSubscription ?? null
+      const key = old?.options.applicationServerKey
+      let subscription = change.newSubscription ?? (await self.registration.pushManager.getSubscription())
+      if (!subscription && key) {
+        subscription = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+      }
+      if (!subscription) return
+      await fetch('/api/push/subscription', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ subscription: subscription.toJSON(), oldEndpoint: old?.endpoint }),
+      }).catch(() => null)
+    })().catch(() => null),
+  )
+})

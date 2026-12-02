@@ -356,4 +356,20 @@ describe('recordatorios', () => {
     expect((await send('/api/push/subscription', headers, 'DELETE', { endpoint })).status).toBe(200)
     expect(await env.DB!.prepare('select 1 from push_subscription where endpoint = ?').bind(endpoint).first()).toBeNull()
   })
+  it('si el navegador cambia la suscripción, la nueva conserva el horario de la anterior', async () => {
+    const { headers } = await login('push7@example.com')
+    const before = 'https://fcm.googleapis.com/fcm/send/old'
+    const after = 'https://fcm.googleapis.com/fcm/send/new'
+    await send('/api/push/subscription', headers, 'PUT', { subscription: subscription(before), ...prefs, dayEnd: '21:00' })
+    const moved = await send('/api/push/subscription', headers, 'PUT', { subscription: subscription(after), oldEndpoint: before })
+    expect(moved.status).toBe(200)
+    const rows = (await env.DB!.prepare('select endpoint, day_end from push_subscription where endpoint like ?').bind('%/old').all()) as {
+      results: unknown[]
+    }
+    expect(rows.results).toEqual([])
+    const row = (await env.DB!.prepare('select day_end from push_subscription where endpoint = ?').bind(after).first()) as { day_end: string }
+    expect(row.day_end).toBe('21:00')
+    // Sin una anterior de la cual tomar los datos, se rechaza.
+    expect((await send('/api/push/subscription', headers, 'PUT', { subscription: subscription('https://fcm.googleapis.com/fcm/send/x'), oldEndpoint: 'https://fcm.googleapis.com/nada' })).status).toBe(400)
+  })
 })

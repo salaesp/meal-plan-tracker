@@ -14,6 +14,7 @@ import { ReviewScreen } from './screens/ReviewScreen'
 import { SettingsSheet } from './screens/SettingsSheet'
 import { ShareSheet } from './screens/ShareSheet'
 import { WeekScreen } from './screens/WeekScreen'
+import { resyncReminders } from './store/push'
 import { useAppData, type Update } from './store/useAppData'
 import { usePlanImport, type PlanImport } from './store/usePlanImport'
 
@@ -54,6 +55,12 @@ export function App({ account }: { account: Account }) {
   const importer = usePlanImport(userId)
   const hash = useHash()
   const today = useToday()
+  const online = userId !== null && !account.offline
+
+  // Deja los recordatorios de este dispositivo registrados en el servidor (ver `resyncReminders`).
+  useEffect(() => {
+    if (online) void resyncReminders()
+  }, [online])
 
   if (loading) {
     return (
