@@ -2385,6 +2385,15 @@ fieldset textarea {
   opacity: 0.7;
 }
 
+.week .training-row th,
+.week .training-row td {
+  border-top: 1px solid var(--line);
+}
+
+.cell.trained {
+  color: var(--training);
+}
+
 .week .count {
   padding-right: 0.6rem;
   color: var(--muted);

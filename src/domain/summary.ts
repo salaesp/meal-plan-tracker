@@ -23,7 +23,7 @@ export interface PeriodSummary {
   dates: string[]
   score: Score
   /** Cumplimiento de cada día; `ratio` es `null` si no se registró nada. */
-  days: { date: string; score: Score }[]
+  days: { date: string; score: Score; trained: boolean }[]
   /** Semanas de lunes a domingo, recortadas al período (las de los bordes pueden quedar cortas). */
   weeks: { dates: string[]; score: Score }[]
   goodDays: number
@@ -78,6 +78,7 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
   const days = dates.map((date, index) => ({
     date,
     score: scoreEntries(rows.flatMap((row) => row.entries[index]!)),
+    trained: Boolean(data.days[date]?.trained),
   }))
   const groups: string[][] = []
   for (const date of dates) {

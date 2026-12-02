@@ -112,6 +112,20 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
                 </tr>
               )
             })}
+            <tr className="training-row">
+              <th scope="row">Entreno</th>
+              {dates.map((day) => {
+                const trained = Boolean(data.days[day]?.trained)
+                return (
+                  <td key={day} className={day === today ? 'today' : undefined}>
+                    <span className={`cell ${trained ? 'trained' : day <= today ? 'empty' : ''}`} role="img" aria-label={trained ? 'Entrenaste' : 'No entrenaste'}>
+                      {trained && <Icon name="entreno" size={20} />}
+                    </span>
+                  </td>
+                )
+              })}
+              <td className="count">{dates.filter((day) => data.days[day]?.trained).length || '—'}</td>
+            </tr>
           </tbody>
         </table>
       </div>

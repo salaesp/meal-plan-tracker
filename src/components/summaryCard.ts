@@ -21,6 +21,7 @@ const C = {
   good: '#6fb9a0',
   partial: '#a9cbe6',
   failed: '#f0b277',
+  train: '#f2a7c3',
 }
 
 const UI = '"Figtree Variable", system-ui, sans-serif'
@@ -234,7 +235,7 @@ function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
   const gap = count > 7 ? 4 : 7
   const w = (INNER - gap * (count - 1)) / count
   const area = 74
-  summary.days.forEach(({ date, score }, index) => {
+  summary.days.forEach(({ date, score, trained }, index) => {
     const x = PAD + index * (w + gap)
     if (score.total) {
       const full = (score.marked / score.total) * area
@@ -264,8 +265,20 @@ function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
     ctx.textAlign = 'center'
     ctx.fillText(['D', 'L', 'M', 'M', 'J', 'V', 'S'][parseISODate(date).getDay()]!, x + w / 2, y + area + 6)
     ctx.textAlign = 'left'
+    if (trained) dumbbell(ctx, x + w / 2, y + area + 28)
   })
-  return y + area + 20
+  return y + area + (summary.days.some((day) => day.trained) ? 40 : 20)
+}
+
+/** Marca de "entrené": una pesa chica centrada en (cx, cy). */
+function dumbbell(ctx: Ctx, cx: number, cy: number) {
+  ctx.fillStyle = C.train
+  box(ctx, cx - 6, cy - 1, 12, 2, 1)
+  ctx.fill()
+  box(ctx, cx - 6.5, cy - 4, 3, 8, 1.2)
+  ctx.fill()
+  box(ctx, cx + 3.5, cy - 4, 3, 8, 1.2)
+  ctx.fill()
 }
 
 /** Más de dos semanas: calendario de lunes a domingo, coloreado por cumplimiento. */
@@ -282,11 +295,23 @@ function calendar(ctx: Ctx, summary: PeriodSummary, y: number): number {
   y += 16
   const color = (ratio: number | null) =>
     ratio === null ? C.line : ratio >= 0.9 ? C.done : ratio >= GOOD_DAY ? C.good : ratio >= 0.5 ? C.partial : C.failed
-  summary.days.forEach(({ score }, index) => {
+  summary.days.forEach(({ score, trained }, index) => {
     const slot = lead + index
+    const x = PAD + (slot % 7) * (cell + gap)
+    const top = y + Math.floor(slot / 7) * (cell + gap)
     ctx.fillStyle = color(score.ratio)
-    box(ctx, PAD + (slot % 7) * (cell + gap), y + Math.floor(slot / 7) * (cell + gap), cell, cell, cell / 4)
+    box(ctx, x, top, cell, cell, cell / 4)
     ctx.fill()
+    if (trained) {
+      ctx.fillStyle = C.bg
+      ctx.beginPath()
+      ctx.arc(x + cell / 2, top + cell / 2, Math.max(3, cell / 5) + 1.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = C.train
+      ctx.beginPath()
+      ctx.arc(x + cell / 2, top + cell / 2, Math.max(3, cell / 5), 0, Math.PI * 2)
+      ctx.fill()
+    }
   })
   y += rows * (cell + gap) + 6
 
@@ -298,6 +323,7 @@ function calendar(ctx: Ctx, summary: PeriodSummary, y: number): number {
     ['75 a 89%', C.good],
     ['50 a 74%', C.partial],
     ['menos de 50%', C.failed],
+    ...(summary.days.some((day) => day.trained) ? ([['entrené', C.train]] as const) : []),
   ] as const) {
     const w = 14 + ctx.measureText(label).width
     if (x + w > PAD + INNER) {
