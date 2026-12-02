@@ -569,10 +569,6 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     detailRef.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
   }, [open])
-  const format = (ml: number) => (ml / 1000).toLocaleString('es-AR')
-  const targetMl = liters * 1000
-  const filled = Math.floor(log.waterMl / WATER_STEP_ML)
-  const glasses = Math.max(Math.ceil(targetMl / WATER_STEP_ML), filled)
   const trained = Boolean(log.trained)
   const goal = trainingGoal(data)
   const weekCount = weekTraining(data, date)
@@ -581,40 +577,7 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
 
   return (
     <div className="habit-strip">
-      {liters > 0 && (
-        <div className="strip-water">
-          <div className="strip-main">
-            <Icon name="agua" size={22} />
-            <span className="strip-name">Agua</span>
-            <span className="strip-glasses" aria-hidden="true">
-              {Array.from({ length: glasses }, (_, index) => (
-                <i key={index} className={index < filled ? 'full' : undefined} />
-              ))}
-            </span>
-            <span className="strip-amount">
-              {format(log.waterMl)}
-              <small>/{format(targetMl)} L</small>
-            </span>
-          </div>
-          <button
-            type="button"
-            className={log.waterMl > 0 ? 'icon-button' : 'icon-button disabled'}
-            aria-label={`Restar ${WATER_STEP_ML} ml`}
-            disabled={log.waterMl === 0}
-            onClick={() => update((current) => changeWater(current, date, -WATER_STEP_ML))}
-          >
-            <Icon name="minus" />
-          </button>
-          <button
-            type="button"
-            className="icon-button primary"
-            aria-label={`Sumar ${WATER_STEP_ML} ml`}
-            onClick={() => update((current) => changeWater(current, date, WATER_STEP_ML))}
-          >
-            <Icon name="plus" />
-          </button>
-        </div>
-      )}
+      {liters > 0 && <WaterStrip date={date} log={log} liters={liters} update={update} />}
       <div className="strip-pair">
         <button
           type="button"
@@ -660,67 +623,66 @@ function HabitStrip(props: { data: AppData; date: string; log: DayLog; liters: n
 export function Habits(props: { data: AppData; date: string; log: DayLog; liters: number; update: Update }) {
   return (
     <div className="habits">
-      {props.liters > 0 && <WaterCard {...props} />}
+      {props.liters > 0 && <WaterStrip date={props.date} log={props.log} liters={props.liters} update={props.update} hint />}
       <TrainingCard data={props.data} date={props.date} log={props.log} update={props.update} />
       <SupplementsCard data={props.data} date={props.date} log={props.log} update={props.update} />
     </div>
   )
 }
 
-function WaterCard(props: { date: string; log: DayLog; liters: number; update: Update }) {
+/**
+ * Franja de agua, la misma en celu y web: barritas por vaso, monto y − / + de un vaso.
+ * Con `hint` (web) suma debajo cuánto falta para la meta.
+ */
+function WaterStrip(props: { date: string; log: DayLog; liters: number; update: Update; hint?: boolean }) {
   const { date, log, update } = props
   const format = (ml: number) => (ml / 1000).toLocaleString('es-AR')
   const targetMl = props.liters * 1000
-  const goalGlasses = Math.ceil(targetMl / WATER_STEP_ML)
-  // Si tomaste más que la meta, aparecen vasos extra para que se vea lo cargado.
-  const glasses = Math.max(goalGlasses, Math.ceil(log.waterMl / WATER_STEP_ML))
+  const filled = Math.floor(log.waterMl / WATER_STEP_ML)
+  // Si tomaste más que la meta, aparecen barritas extra para que se vea lo cargado.
+  const glasses = Math.max(Math.ceil(targetMl / WATER_STEP_ML), filled)
   const remaining = Math.max(0, targetMl - log.waterMl)
   const extra = Math.max(0, log.waterMl - targetMl)
   const add = (deltaMl: number) => update((current) => changeWater(current, date, deltaMl))
   return (
-    <section className="habit habit-agua" aria-labelledby={`agua-${date}`}>
-      <div className="habit-head">
-        <span className="meal-badge">
-          <Icon name="agua" size={24} />
-        </span>
-        <div className="habit-title">
-          <h3 id={`agua-${date}`} className="habit-name">Agua</h3>
-          <p className="habit-sub">
-            {remaining > 0
-              ? `Te faltan ${format(remaining)} L`
-              : extra > 0
-                ? `Llegaste a la meta (+${format(extra)} L)`
-                : 'Llegaste a la meta'}
-          </p>
+    <div className="strip-water-wrap">
+      <div className="strip-water">
+        <div className="strip-main">
+          <Icon name="agua" size={22} />
+          <span className="strip-name">Agua</span>
+          <span className="strip-glasses" aria-hidden="true">
+            {Array.from({ length: glasses }, (_, index) => (
+              <i key={index} className={index < filled ? 'full' : undefined} />
+            ))}
+          </span>
+          <span className="strip-amount">
+            {format(log.waterMl)}
+            <small>/{format(targetMl)} L</small>
+          </span>
         </div>
-        <span className="habit-amount">
-          {format(log.waterMl)} <small>/ {format(targetMl)} L</small>
-        </span>
-      </div>
-      <div className="water">
-        <div className="glasses" role="group" aria-label={`Vasos de ${WATER_STEP_ML} ml`}>
-          {Array.from({ length: glasses }, (_, index) => {
-            const level = (index + 1) * WATER_STEP_ML
-            const full = log.waterMl >= level
-            // Tocar el último vaso lleno lo vacía.
-            const target = log.waterMl === level ? level - WATER_STEP_ML : level
-            return (
-              <button
-                key={index}
-                type="button"
-                className={['glass', full && 'full', index >= goalGlasses && 'extra'].filter(Boolean).join(' ')}
-                aria-pressed={full}
-                aria-label={`Marcar ${format(target)} L`}
-                onClick={() => add(target - log.waterMl)}
-              />
-            )
-          })}
-        </div>
+        <button
+          type="button"
+          className={log.waterMl > 0 ? 'icon-button' : 'icon-button disabled'}
+          aria-label={`Restar ${WATER_STEP_ML} ml`}
+          disabled={log.waterMl === 0}
+          onClick={() => add(-WATER_STEP_ML)}
+        >
+          <Icon name="minus" />
+        </button>
         <button type="button" className="icon-button primary" aria-label={`Sumar ${WATER_STEP_ML} ml`} onClick={() => add(WATER_STEP_ML)}>
           <Icon name="plus" />
         </button>
       </div>
-    </section>
+      {props.hint && (
+        <p className="strip-hint">
+          {remaining > 0
+            ? `Te faltan ${format(remaining)} L`
+            : extra > 0
+              ? `Llegaste a la meta (+${format(extra)} L)`
+              : 'Llegaste a la meta'}
+        </p>
+      )}
+    </div>
   )
 }
 

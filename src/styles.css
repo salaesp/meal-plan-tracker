@@ -1237,12 +1237,18 @@ li.current .status-icon.is-empty {
   font-weight: 600;
 }
 
-/* ---------- Franja de hábitos (celu) ---------- */
+/* ---------- Franja de hábitos (celu y web) ---------- */
 
 .habit-strip {
   display: grid;
   gap: 0.5rem;
   margin-top: 1.25rem;
+}
+
+.strip-hint {
+  margin: 0.375rem 0 0 0.875rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .strip-water {
@@ -1436,54 +1442,6 @@ li.current .status-icon.is-empty {
   font-variant-numeric: tabular-nums;
 }
 
-.water {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-}
-
-.glasses {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
-  gap: 0.4rem;
-}
-
-.glass {
-  position: relative;
-  height: 3.5rem;
-  overflow: hidden;
-  padding: 0;
-  border: 2px solid var(--water);
-  border-top-width: 0;
-  border-radius: 4px 4px 12px 12px;
-  background: color-mix(in srgb, var(--water) 8%, transparent);
-}
-
-.glass::after {
-  content: '';
-  position: absolute;
-  inset: 0.5rem 0 0;
-  background: var(--water);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.35s var(--ease-pop);
-}
-
-.glass.full::after {
-  transform: scaleY(1);
-}
-
-/* Vasos por encima de la meta del plan. */
-.glass.extra {
-  border-style: dashed;
-}
-
-.glass.extra::after {
-  opacity: 0.6;
-}
-
 /* ---------- Agua y entrenamiento: secciones propias, con color e ícono como las comidas ---------- */
 
 .habits {
@@ -1561,10 +1519,6 @@ li.current .status-icon.is-empty {
   font-family: var(--font-ui);
   font-size: 0.875rem;
   font-weight: 400;
-}
-
-.habit .glass {
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .habit .icon-button.primary {
