@@ -484,6 +484,10 @@ function MealCard(props: {
                 <span className="sr-only">(con nota)</span>
               </>
             )}
+            <span className="meal-card-chevron" aria-hidden="true">
+              <Icon name="right" size={18} />
+            </span>
+            <span className="sr-only">, ver detalle</span>
             {current && <span className="now-tag">Ahora</span>}
           </span>
           {overdue && <span className="meal-card-late">Te quedó</span>}

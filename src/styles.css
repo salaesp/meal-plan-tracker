@@ -740,6 +740,25 @@ textarea {
   color: var(--muted);
 }
 
+/* La flecha avisa que el nombre abre el detalle (nota, contexto y opciones del plan). */
+.meal-card-title .meal-card-chevron {
+  display: inline-flex;
+  flex: none;
+  margin-left: -0.15rem;
+  color: var(--muted);
+}
+
+.meal-card-name {
+  margin-left: -0.5rem;
+  padding-left: 0.5rem;
+  border-radius: var(--r-sm);
+  transition: background-color 0.15s;
+}
+
+.meal-card-name:active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
 .meal-card-title .now-tag {
   flex: none;
   font-family: var(--font-ui);
