@@ -10,6 +10,7 @@ import {
   useLongPress,
   useSheetDismiss,
   useSwipe,
+  vibrate,
   type DayDirection,
   type Notify,
 } from '../components/common'
@@ -57,6 +58,23 @@ interface Props {
   /** Comida con la hoja de detalle abierta (ruta #/comida/fecha/id). */
   openMealId?: string
   notify: Notify
+}
+
+/** Aviso de cómo marcar con el círculo: se muestra hasta usarlo o cerrarlo una vez. */
+const MARK_HINT_KEY = 'hint:marcar-circulo'
+const readFlag = (key: string) => {
+  try {
+    return window.localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+const writeFlag = (key: string) => {
+  try {
+    window.localStorage.setItem(key, '1')
+  } catch {
+    // Sin almacenamiento el aviso vuelve a aparecer: no hace falta más.
+  }
 }
 
 /** Si la hoja se abrió desde el día, cerrar vuelve atrás en el historial (igual que el botón atrás). */
@@ -151,6 +169,29 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     }
   }
 
+  const [showMarkHint, setShowMarkHint] = useState(() => !readFlag(MARK_HINT_KEY))
+  const dismissMarkHint = () => {
+    setShowMarkHint(false)
+    writeFlag(MARK_HINT_KEY)
+  }
+
+  /**
+   * Toque en el círculo de una comida: sin marcar, la marca como el plan (lo más común) con Deshacer;
+   * ya marcada, abre las opciones para cambiarla en vez de pisarla con un toque suelto.
+   */
+  const quickMark = (meal: Meal, anchor: DOMRect) => {
+    if (showMarkHint) dismissMarkHint()
+    if (log.items[meal.id]?.status) {
+      setQuick({ meal, anchor })
+      return
+    }
+    update((current) => applyStatus(current, date, meal.id, 'done'))
+    notify({
+      text: `${meal.name}: como el plan`,
+      action: { label: 'Deshacer', run: () => update((current) => applyStatus(current, date, meal.id, undefined)) },
+    })
+  }
+
   const mains = orderedMains(plan, times)
   const focusIsSnack = focus?.kind === 'snack'
   const focusIndex = mains.findIndex((entry) => entry.meal.id === focusId)
@@ -229,6 +270,18 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
+        {showMarkHint && score.marked < score.total && (
+          <div className="banner has-close mark-hint">
+            <span>
+              Tocá el círculo de una comida para marcarla <strong>como el plan</strong>. Mantenelo apretado para las
+              otras opciones.
+            </span>
+            <button type="button" className="banner-close" aria-label="Cerrar aviso" onClick={dismissMarkHint}>
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        )}
+
         {!focus && isToday && score.marked > 0 && <p className="done-message">Registraste todas las comidas de hoy.</p>}
         {focusIsSnack && nowCard}
 
@@ -247,6 +300,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
                     log={log}
                     overdue={pending.some((entry) => entry.id === meal.id)}
                     onOpen={() => open(meal.id)}
+                    onMark={(anchor) => quickMark(meal, anchor)}
                     onLong={(anchor) => setQuick({ meal, anchor })}
                   />
                 )}
@@ -260,7 +314,13 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
             <ul className="snack-chips">
               {snacks.map((meal) => (
                 <li key={meal.id}>
-                  <SnackChip meal={meal} log={log} onOpen={() => open(meal.id)} onLong={(anchor) => setQuick({ meal, anchor })} />
+                  <SnackChip
+                    meal={meal}
+                    log={log}
+                    onOpen={() => open(meal.id)}
+                    onMark={(anchor) => quickMark(meal, anchor)}
+                    onLong={(anchor) => setQuick({ meal, anchor })}
+                  />
                 </li>
               ))}
             </ul>
@@ -445,14 +505,48 @@ interface RowProps {
   meal: Meal
   log: DayLog
   onOpen: () => void
+  /** Toque en el círculo: marca como el plan (o abre las opciones si ya estaba marcada). */
+  onMark: (anchor: DOMRect) => void
   onLong: (anchor: DOMRect) => void
+}
+
+/** Etiqueta del círculo: qué hace tocarlo según el estado actual. */
+const markLabel = (name: string, status?: Status) =>
+  status ? `${name}: ${statusInfo(status).label.toLowerCase()}. Cambiar` : `Marcar ${name.toLowerCase()} como el plan`
+
+/**
+ * Círculo de estado como botón propio: un toque marca, mantenerlo apretado abre las opciones.
+ * Lo que sigue (nombre y estado) abre la hoja con nota y contexto.
+ */
+function MarkButton({ meal, status, size, onMark, onLong }: {
+  meal: Meal
+  status?: Status
+  size: number
+  onMark: (anchor: DOMRect) => void
+  onLong: (anchor: DOMRect) => void
+}) {
+  const press = useLongPress(onLong)
+  return (
+    <button
+      type="button"
+      className="row-mark"
+      aria-label={markLabel(meal.name, status)}
+      onClick={(event) => {
+        vibrate()
+        onMark(event.currentTarget.getBoundingClientRect())
+      }}
+      {...press}
+    >
+      <StatusIcon status={status} size={size} />
+    </button>
+  )
 }
 
 /**
  * Una línea por comida: estado, nombre y, si tiene, la piedrita del postre.
  * `overdue`: ya pasó su horario sin registrar (reemplaza al aviso "Te quedó sin registrar").
  */
-function DayRow({ meal, log, overdue, onOpen, onLong }: RowProps & { overdue: boolean }) {
+function DayRow({ meal, log, overdue, onOpen, onMark, onLong }: RowProps & { overdue: boolean }) {
   const press = useLongPress(onLong)
   const entry = log.items[meal.id]
   const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
@@ -460,44 +554,48 @@ function DayRow({ meal, log, overdue, onOpen, onLong }: RowProps & { overdue: bo
   const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim())
   const theme = mealTheme(meal)
   return (
-    <button type="button" className="day-row" onClick={onOpen} {...press}>
-      <StatusIcon status={entry?.status} size={28} />
-      <span className="row-title">
-        <span className="row-name">{meal.name}</span>
-        {hasNote && (
-          <>
-            <Icon name="note" size={16} />
-            <span className="sr-only">(con nota)</span>
-          </>
-        )}
-        {meal.dessert && (
-          <span className="row-dessert">
-            <StatusIcon status={dessert} size={14} />
-            postre
-            <span className="sr-only">: {dessert ? statusInfo(dessert).label.toLowerCase() : 'sin registrar'}</span>
-          </span>
-        )}
-      </span>
-      <span className={`row-status ${entry?.status ? `text-${entry.status}` : overdue ? 'is-overdue' : ''}`}>
-        {entry?.status ? statusInfo(entry.status).label : overdue ? 'Te quedó' : 'Sin registrar'}
-      </span>
-      <span className={`row-tint theme-${theme}`} aria-hidden="true" />
-    </button>
+    <div className="day-row split">
+      <MarkButton meal={meal} status={entry?.status} size={28} onMark={onMark} onLong={onLong} />
+      <button type="button" className="row-open" onClick={onOpen} {...press}>
+        <span className="row-title">
+          <span className="row-name">{meal.name}</span>
+          {hasNote && (
+            <>
+              <Icon name="note" size={16} />
+              <span className="sr-only">(con nota)</span>
+            </>
+          )}
+          {meal.dessert && (
+            <span className="row-dessert">
+              <StatusIcon status={dessert} size={14} />
+              postre
+              <span className="sr-only">: {dessert ? statusInfo(dessert).label.toLowerCase() : 'sin registrar'}</span>
+            </span>
+          )}
+        </span>
+        <span className={`row-status ${entry?.status ? `text-${entry.status}` : overdue ? 'is-overdue' : ''}`}>
+          {entry?.status ? statusInfo(entry.status).label : overdue ? 'Te quedó' : 'Sin registrar'}
+        </span>
+        <span className={`row-tint theme-${theme}`} aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 
-function SnackChip({ meal, log, onOpen, onLong }: RowProps) {
+function SnackChip({ meal, log, onOpen, onMark, onLong }: RowProps) {
   const press = useLongPress(onLong)
   const entry = log.items[meal.id]
   return (
-    <button type="button" className="snack-chip" onClick={onOpen} {...press}>
-      <StatusIcon status={entry?.status} size={22} />
-      {meal.name}
-      <span className="sr-only">
-        : {entry?.status ? statusInfo(entry.status).label : 'sin registrar'}
-        {entry?.combined && ', combinada'}
-      </span>
-    </button>
+    <span className="snack-chip split">
+      <MarkButton meal={meal} status={entry?.status} size={22} onMark={onMark} onLong={onLong} />
+      <button type="button" className="chip-open" onClick={onOpen} {...press}>
+        {meal.name}
+        <span className="sr-only">
+          : {entry?.status ? statusInfo(entry.status).label : 'sin registrar'}
+          {entry?.combined && ', combinada'}
+        </span>
+      </button>
+    </span>
   )
 }
 

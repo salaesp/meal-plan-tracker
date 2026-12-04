@@ -1114,6 +1114,94 @@ details.card > summary {
   z-index: 1;
 }
 
+/*
+ * Fila partida: el círculo marca y el resto abre la hoja. El círculo tiene 44 px de toque
+ * sin correrse del riel (el margen negativo lo deja centrado donde estaba la piedrita).
+ */
+.day-row.split {
+  gap: 0;
+  padding: 0;
+}
+
+.day-row.split:active {
+  background: none;
+}
+
+.row-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0 -0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.row-mark:active .status-icon {
+  transform: scale(0.88);
+}
+
+.row-mark .status-icon {
+  transition: transform 0.15s var(--ease-pop);
+}
+
+.row-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  margin-left: 0.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  transition: background-color 0.15s;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.row-open:active {
+  background: var(--sunk);
+}
+
+.snack-chip.split {
+  gap: 0;
+  padding: 0;
+}
+
+.snack-chip.split .row-mark {
+  margin: 0 -0.35rem 0 0;
+}
+
+.chip-open {
+  align-self: stretch;
+  padding: 0 0.85rem 0 0;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
 li.current .status-icon {
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
