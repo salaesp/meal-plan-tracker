@@ -681,34 +681,168 @@ textarea {
   text-align: center;
 }
 
-/* ---------- Tarjeta Ahora ---------- */
+/* ---------- Tarjetas de comida ---------- */
 
-.now {
-  position: relative;
-  z-index: 1;
-  /* El margen negativo igual al padding deja su piedrita en la misma columna que las de la lista. */
-  margin: 0.25rem -0.75rem;
-  padding: 0.75rem;
-  border-radius: 22px;
+.meal-cards {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meal-card {
+  padding: 0.25rem 0.375rem 0.25rem 0.875rem;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+/* La que toca ahora: el color de su momento del día y su resumen. */
+.meal-card.is-current {
+  padding-bottom: 0.5rem;
   background: var(--tint);
   animation: enter 0.32s var(--ease-enter);
 }
 
-/* Si la que está pendiente es una colación, la tarjeta va arriba de la lista. */
-.day-slide > .now {
-  margin: 0 0 0.5rem;
-}
-
-.now-head {
+.meal-card-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.25rem;
 }
 
-.now-head .status-icon.is-empty {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+.meal-card-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
 }
+
+.meal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.meal-card-title .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.meal-card-title .now-tag {
+  flex: none;
+  font-family: var(--font-ui);
+}
+
+.meal-card-late {
+  color: var(--failed);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.meal-card-summary {
+  margin: 0 0.5rem 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.meal-card-dessert {
+  border-top: 1px dashed color-mix(in srgb, var(--text) 15%, transparent);
+}
+
+.meal-card-dessert .meal-card-name {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Los cuatro estados: tono suave del suyo; marcado uno, los otros se apagan. */
+.meal-card .choices-icons {
+  gap: 0;
+}
+
+.meal-card .choice {
+  position: relative;
+  width: 2.75rem;
+  background: none;
+}
+
+.meal-card .choice::before {
+  content: '';
+  position: absolute;
+  inset: 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status) 13%, var(--surface));
+  transition: background-color 0.15s;
+}
+
+.meal-card .choice .icon {
+  position: relative;
+}
+
+.meal-card .choice[aria-pressed='true'] {
+  background: none;
+}
+
+.meal-card .choice[aria-pressed='true']::before {
+  background: var(--status);
+}
+
+.meal-card .choices[data-has-value='true'] .choice:not([aria-pressed='true']) {
+  opacity: 0.5;
+}
+
+.meal-card .choices[data-has-value='true'] .choice:not([aria-pressed='true'])::before {
+  background: transparent;
+}
+
+.meal-card-dessert .choice::before {
+  inset: 0.375rem;
+}
+
+.meal-card-dessert .choice .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Leyenda de los estados, hasta la primera marca. */
+.status-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.status-legend li span {
+  color: var(--text);
+}
+
+.text-skipped {
+  color: var(--muted);
+}
+
+
+
+
 
 .eyebrow {
   margin: 0;
@@ -716,11 +850,6 @@ textarea {
   font-weight: 700;
 }
 
-.now h2 {
-  flex: 1;
-  min-width: 0;
-  font-size: 1.5rem;
-}
 
 .now-tag {
   padding: 0.15rem 0.6rem;
@@ -737,58 +866,14 @@ textarea {
   font-weight: 700;
 }
 
-.now-summary {
-  margin: 0.5rem 0 0.75rem;
-  font-size: 0.875rem;
-}
 
-.now .now-summary .link {
-  min-height: 0;
-  padding: 0;
-  font-size: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 
-.now-options {
-  margin-bottom: 0.75rem;
-}
 
-.now .plan-options {
-  padding: 0 1rem;
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
 
-.now-extra {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.375rem;
-  margin-top: 0.625rem;
-}
 
-.now-extra h3 {
-  flex: 1;
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
 
-.now-divider {
-  width: 1px;
-  height: 1.5rem;
-  margin: 0 0.25rem;
-  background: color-mix(in srgb, var(--text) 15%, transparent);
-}
 
-.now-next {
-  margin-top: 0.75rem;
-}
 
-.now .link {
-  color: var(--text);
-}
 
 /* ---------- Opciones del plan ---------- */
 
@@ -1114,18 +1199,8 @@ details.card > summary {
   z-index: 1;
 }
 
-/*
- * Fila partida: el círculo marca y el resto abre la hoja. El círculo tiene 44 px de toque
- * sin correrse del riel (el margen negativo lo deja centrado donde estaba la piedrita).
- */
-.day-row.split {
-  gap: 0;
-  padding: 0;
-}
+/* Círculo de las colaciones: un toque marca, mantenerlo apretado abre las opciones. 44 px de toque. */
 
-.day-row.split:active {
-  background: none;
-}
 
 .row-mark {
   display: inline-flex;
@@ -1154,30 +1229,7 @@ details.card > summary {
   transition: transform 0.15s var(--ease-pop);
 }
 
-.row-open {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  min-height: 3.25rem;
-  margin-left: 0.75rem;
-  padding: 0.25rem 0;
-  border: 0;
-  border-radius: var(--r-md);
-  background: none;
-  color: var(--text);
-  text-align: left;
-  transition: background-color 0.15s;
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-  touch-action: manipulation;
-}
 
-.row-open:active {
-  background: var(--sunk);
-}
 
 .snack-chip.split {
   gap: 0;

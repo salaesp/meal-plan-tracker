@@ -3,7 +3,6 @@ import {
   announceDayChange,
   DateNav,
   ProgressRing,
-  PlanOptions,
   StatusChoices,
   useCloseOnBack,
   useDayEnter,
@@ -38,6 +37,7 @@ import {
   removeMeal,
   removeSupplement,
   restoreDay,
+  STATUSES,
   statusInfo,
   supplementsFor,
   toggleSupplement,
@@ -60,8 +60,8 @@ interface Props {
   notify: Notify
 }
 
-/** Aviso de cómo marcar con el círculo: se muestra hasta usarlo o cerrarlo una vez. */
-const MARK_HINT_KEY = 'hint:marcar-circulo'
+/** Leyenda de los cuatro estados: se muestra hasta marcar algo o cerrarla una vez. */
+const HINT_KEY = 'hint:estados'
 const readFlag = (key: string) => {
   try {
     return window.localStorage.getItem(key) === '1'
@@ -92,9 +92,10 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const score = dayScore(data, date)
   const times = data.settings?.mealTimes
   const [hour] = useState(currentHour)
-  const [focusId, setFocusId] = useState(() => (isToday ? (focusMeal(plan, log, hour, times)?.id ?? null) : null))
-  const focus = plan.meals.find((meal) => meal.id === focusId) ?? null
-  const pending = isToday ? pendingMeals(plan, log, hour, times).filter((meal) => meal.id !== focusId) : []
+  // La comida de ahora se recalcula con cada marca: al registrarla, el resaltado pasa a la siguiente.
+  const focus = isToday ? focusMeal(plan, log, hour, times) : null
+  const currentId = focus?.kind === 'meal' ? focus.id : null
+  const pending = isToday ? pendingMeals(plan, log, hour, times).filter((meal) => meal.id !== currentId) : []
   const missed = isToday ? missedDay(data, date) : null
 
   const open = (mealId: string) => {
@@ -149,6 +150,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   }
 
   const mark = (key: string, status: Status) => {
+    if (showHint) dismissHint()
     const before = log.items[key]?.status
     const after = before === status ? undefined : status
     update((current) => applyStatus(current, date, key, after))
@@ -169,18 +171,18 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     }
   }
 
-  const [showMarkHint, setShowMarkHint] = useState(() => !readFlag(MARK_HINT_KEY))
-  const dismissMarkHint = () => {
-    setShowMarkHint(false)
-    writeFlag(MARK_HINT_KEY)
+  const [showHint, setShowHint] = useState(() => !readFlag(HINT_KEY))
+  function dismissHint() {
+    setShowHint(false)
+    writeFlag(HINT_KEY)
   }
 
   /**
-   * Toque en el círculo de una comida: sin marcar, la marca como el plan (lo más común) con Deshacer;
+   * Toque en el círculo de una colación: sin marcar, la marca como el plan (lo más común) con Deshacer;
    * ya marcada, abre las opciones para cambiarla en vez de pisarla con un toque suelto.
    */
   const quickMark = (meal: Meal, anchor: DOMRect) => {
-    if (showMarkHint) dismissMarkHint()
+    if (showHint) dismissHint()
     if (log.items[meal.id]?.status) {
       setQuick({ meal, anchor })
       return
@@ -193,19 +195,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   }
 
   const mains = orderedMains(plan, times)
-  const focusIsSnack = focus?.kind === 'snack'
-  const focusIndex = mains.findIndex((entry) => entry.meal.id === focusId)
-  const snacks = snackMeals(plan).filter((meal) => !(focusIsSnack && meal.id === focusId))
-  const nowCard = focus && (
-    <NowCard
-      key={focus.id}
-      meal={focus}
-      log={log}
-      onMark={mark}
-      onOpen={() => open(focus.id)}
-      onNext={() => setFocusId(focusMeal(plan, dayLog(data, date), currentHour(), times)?.id ?? null)}
-    />
-  )
+  const snacks = snackMeals(plan)
   /** Cierra el menú y, cuando el historial volvió a su lugar, navega (si no, el `back` del menú deshace la navegación). */
   const closeMenuThen = (go: () => void) => {
     window.addEventListener('popstate', go, { once: true })
@@ -270,43 +260,39 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
-        {showMarkHint && score.marked < score.total && (
-          <div className="banner has-close mark-hint">
-            <span>
-              Tocá el círculo de una comida para marcarla <strong>como el plan</strong>. Mantenelo apretado para las
-              otras opciones.
-            </span>
-            <button type="button" className="banner-close" aria-label="Cerrar aviso" onClick={dismissMarkHint}>
+        {showHint && score.marked < score.total && (
+          <div className="banner has-close status-legend">
+            <span className="sr-only">Cómo se marca: </span>
+            <ul>
+              {STATUSES.map((entry) => (
+                <li key={entry.value} className={`text-${entry.value}`}>
+                  <Icon name={entry.value} size={16} />
+                  <span>{entry.label}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="banner-close" aria-label="Cerrar aviso" onClick={dismissHint}>
               <Icon name="close" size={18} />
             </button>
           </div>
         )}
 
         {!focus && isToday && score.marked > 0 && <p className="done-message">Registraste todas las comidas de hoy.</p>}
-        {focusIsSnack && nowCard}
 
-        {/* La comida actual se abre dentro de la lista: el día entero entra en una pantalla. */}
         <h2 className="sr-only">{isToday ? 'Tu día' : 'Comidas'}</h2>
-        <ul className="day-list">
-          {mains.map(({ meal }, index) => {
-            const position = focusIndex < 0 || index < focusIndex ? '' : index === focusIndex ? 'current' : 'upcoming'
-            return (
-              <li key={meal.id} className={position}>
-                {position === 'current' ? (
-                  nowCard
-                ) : (
-                  <DayRow
-                    meal={meal}
-                    log={log}
-                    overdue={pending.some((entry) => entry.id === meal.id)}
-                    onOpen={() => open(meal.id)}
-                    onMark={(anchor) => quickMark(meal, anchor)}
-                    onLong={(anchor) => setQuick({ meal, anchor })}
-                  />
-                )}
-              </li>
-            )
-          })}
+        <ul className="meal-cards">
+          {mains.map(({ meal }) => (
+            <li key={meal.id}>
+              <MealCard
+                meal={meal}
+                log={log}
+                current={meal.id === currentId}
+                overdue={pending.some((entry) => entry.id === meal.id)}
+                onOpen={() => open(meal.id)}
+                onMark={mark}
+              />
+            </li>
+          ))}
         </ul>
         {snacks.length > 0 && (
           <div className="snack-row">
@@ -426,81 +412,6 @@ function DayMenu({ anchor, onClose, children }: { anchor: DOMRect; onClose: () =
   )
 }
 
-/** La comida actual, abierta dentro de la lista del día. */
-function NowCard(props: {
-  meal: Meal
-  log: DayLog
-  onMark: (key: string, status: Status) => void
-  onOpen: () => void
-  onNext: () => void
-}) {
-  const { meal, log } = props
-  const status = log.items[meal.id]?.status
-  const dessertStatus = log.items[dessertKey(meal.id)]?.status
-  const complete = Boolean(status) && (!meal.dessert || Boolean(dessertStatus))
-  const theme = mealTheme(meal)
-  const summary = mealSummary(meal)
-  // Plegado por defecto: la frase alcanza para saber qué comer y deja ver el resto del día.
-  const [showOptions, setShowOptions] = useState(false)
-
-  return (
-    <section className={`now theme-${theme}`} aria-labelledby="now-title">
-      <div className="now-head">
-        <StatusIcon status={status} size={28} />
-        <h2 id="now-title">{meal.name}</h2>
-        <span className="now-tag">{meal.kind === 'snack' ? 'Pendiente' : 'Ahora'}</span>
-      </div>
-      {summary && (
-        <p className="now-summary">
-          {summary}{' '}
-          <button
-            type="button"
-            className="link"
-            aria-expanded={showOptions}
-            aria-controls="now-options"
-            onClick={() => setShowOptions((open) => !open)}
-          >
-            {showOptions ? 'Ocultar opciones' : 'Opciones'}
-          </button>
-        </p>
-      )}
-      {showOptions && (
-        <div id="now-options" className="now-options">
-          <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
-        </div>
-      )}
-      <StatusChoices variant="row" label={`Cómo fue ${meal.name}`} value={status} onSelect={(s) => props.onMark(meal.id, s)} />
-      <div className="now-extra">
-        {meal.dessert ? (
-          <>
-            <h3>Postre</h3>
-            <StatusChoices
-              variant="icons"
-              label="Cómo fue el postre"
-              value={dessertStatus}
-              onSelect={(s) => props.onMark(dessertKey(meal.id), s)}
-            />
-            <span className="now-divider" aria-hidden="true" />
-            <button type="button" className="icon-button quiet" aria-label="Nota y contexto" onClick={props.onOpen}>
-              <Icon name="note" />
-            </button>
-          </>
-        ) : (
-          <button type="button" className="link" onClick={props.onOpen}>
-            Nota y contexto
-          </button>
-        )}
-      </div>
-      {complete && (
-        <button type="button" className="button block now-next" onClick={props.onNext}>
-          Siguiente
-          <Icon name="right" size={18} />
-        </button>
-      )}
-    </section>
-  )
-}
-
 interface RowProps {
   meal: Meal
   log: DayLog
@@ -543,42 +454,62 @@ function MarkButton({ meal, status, size, onMark, onLong }: {
 }
 
 /**
- * Una línea por comida: estado, nombre y, si tiene, la piedrita del postre.
- * `overdue`: ya pasó su horario sin registrar (reemplaza al aviso "Te quedó sin registrar").
+ * Una tarjeta por comida con sus cuatro estados al lado: cualquiera se marca de un toque.
+ * El postre va en su propia línea, con los mismos cuatro. Tocar el nombre abre la hoja
+ * (nota, contexto y opciones del plan). `current`: la que toca ahora, resaltada y con su
+ * resumen. `overdue`: ya pasó su horario sin registrar.
  */
-function DayRow({ meal, log, overdue, onOpen, onMark, onLong }: RowProps & { overdue: boolean }) {
-  const press = useLongPress(onLong)
+function MealCard(props: {
+  meal: Meal
+  log: DayLog
+  current: boolean
+  overdue: boolean
+  onOpen: () => void
+  onMark: (key: string, status: Status) => void
+}) {
+  const { meal, log, current, overdue } = props
   const entry = log.items[meal.id]
   const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
-  const dessert = dessertEntry?.status
   const hasNote = Boolean(entry?.note?.trim() || dessertEntry?.note?.trim())
-  const theme = mealTheme(meal)
+  const summary = current ? mealSummary(meal) : ''
   return (
-    <div className="day-row split">
-      <MarkButton meal={meal} status={entry?.status} size={28} onMark={onMark} onLong={onLong} />
-      <button type="button" className="row-open" onClick={onOpen} {...press}>
-        <span className="row-title">
-          <span className="row-name">{meal.name}</span>
-          {hasNote && (
-            <>
-              <Icon name="note" size={16} />
-              <span className="sr-only">(con nota)</span>
-            </>
-          )}
-          {meal.dessert && (
-            <span className="row-dessert">
-              <StatusIcon status={dessert} size={14} />
-              postre
-              <span className="sr-only">: {dessert ? statusInfo(dessert).label.toLowerCase() : 'sin registrar'}</span>
-            </span>
-          )}
-        </span>
-        <span className={`row-status ${entry?.status ? `text-${entry.status}` : overdue ? 'is-overdue' : ''}`}>
-          {entry?.status ? statusInfo(entry.status).label : overdue ? 'Te quedó' : 'Sin registrar'}
-        </span>
-        <span className={`row-tint theme-${theme}`} aria-hidden="true" />
-      </button>
-    </div>
+    <section className={`meal-card${current ? ` is-current theme-${mealTheme(meal)}` : ''}`} aria-label={meal.name}>
+      <div className="meal-card-row">
+        <button type="button" className="meal-card-name" onClick={props.onOpen}>
+          <span className="meal-card-title">
+            <span className="row-name">{meal.name}</span>
+            {hasNote && (
+              <>
+                <Icon name="note" size={16} />
+                <span className="sr-only">(con nota)</span>
+              </>
+            )}
+            {current && <span className="now-tag">Ahora</span>}
+          </span>
+          {overdue && <span className="meal-card-late">Te quedó</span>}
+        </button>
+        <StatusChoices
+          variant="icons"
+          label={`Cómo fue ${meal.name.toLowerCase()}`}
+          value={entry?.status}
+          onSelect={(status) => props.onMark(meal.id, status)}
+        />
+      </div>
+      {summary && <p className="meal-card-summary">{summary}</p>}
+      {meal.dessert && (
+        <div className="meal-card-row meal-card-dessert">
+          <button type="button" className="meal-card-name" onClick={props.onOpen}>
+            Postre
+          </button>
+          <StatusChoices
+            variant="icons"
+            label={`Cómo fue el postre de ${meal.name.toLowerCase()}`}
+            value={dessertEntry?.status}
+            onSelect={(status) => props.onMark(dessertKey(meal.id), status)}
+          />
+        </div>
+      )}
+    </section>
   )
 }
 
