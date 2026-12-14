@@ -28,16 +28,17 @@ interface Props {
 }
 
 /**
- * Detalle de una comida a pantalla completa. Las cuatro respuestas van en grande: al elegir una,
- * la pantalla entera toma su color (verde, amarillo, naranja o gris). Debajo, el postre; el plan,
- * el contexto y la nota quedan en el cajón de abajo.
+ * Hoja de una comida: sube desde abajo, del tamaño de lo que muestra. Las cuatro respuestas van en
+ * una grilla de 2×2; al elegir, la hoja toma ese color y se cierra sola (si la comida tiene postre,
+ * cuando los dos están cargados). Plan, contexto y nota quedan plegados debajo.
  */
 export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useSheetDismiss(panel, onClose)
-  const [drawer, setDrawer] = useState(false)
+  const [more, setMore] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
@@ -50,6 +51,7 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      if (timer.current) clearTimeout(timer.current)
       document.body.style.overflow = previousOverflow
       previousFocus?.focus()
     }
@@ -68,24 +70,32 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
   const dessertHint = (meal.dessert ?? []).map(sectionHint).filter(Boolean).join(' + ').toLowerCase()
   const choose = (key: string, value: Status) => {
     vibrate()
+    const isDessert = key !== meal.id
+    const before = isDessert ? dessertEntry?.status : status
     onMark(key, value)
+    // Volver a tocar lo elegido lo desmarca: ahí la hoja queda abierta.
+    if (before === value || more) return
+    const mainDone = isDessert ? Boolean(status) : true
+    const dessertDone = !meal.dessert || (isDessert ? true : Boolean(dessertEntry?.status))
+    if (!mainDone || !dessertDone) return
+    if (timer.current) clearTimeout(timer.current)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    timer.current = setTimeout(() => closeRef.current(), reduced ? 150 : 450)
   }
 
   return (
-    <div className="sheet-backdrop meal-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={onClose}>
       <div
         ref={panel}
-        className={`meal-screen${status ? ` is-${status}` : ''}`}
+        className={`sheet meal-sheet${status ? ` is-${status}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="meal-screen-head">
-          <button type="button" className="round-button" aria-label="Cerrar" onClick={onClose}>
-            <Icon name="close" />
-          </button>
+        <div className="sheet-handle" aria-hidden="true" />
+        <header className="meal-sheet-head">
           <div>
             <h2 id="sheet-title">{meal.name}</h2>
             <small>
@@ -93,22 +103,24 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
               {timed ? ` · ${formatTime(timed.hour)}` : ''}
             </small>
           </div>
+          <button type="button" className="round-button" aria-label="Cerrar" onClick={onClose}>
+            <Icon name="close" />
+          </button>
         </header>
 
         <div className="meal-options" role="group" aria-label={`Cómo fue ${meal.name.toLowerCase()}`}>
-          {STATUSES.map((option, index) => (
+          {STATUSES.map((option) => (
             <button
               key={option.value}
               type="button"
               className={`meal-option choice-${option.value}`}
               aria-pressed={status === option.value}
-              style={{ animationDelay: `${80 + index * 60}ms` }}
               onClick={() => choose(meal.id, option.value)}
             >
-              <span className="meal-option-label">{option.label}</span>
               <span className="meal-option-icon" aria-hidden="true">
-                <Icon name={option.value} size={26} />
+                <Icon name={option.value} size={20} />
               </span>
+              <span className="meal-option-label">{option.label}</span>
             </button>
           ))}
         </div>
@@ -136,10 +148,8 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
           </div>
         )}
 
-        <div className="meal-drawer-space" aria-hidden="true" />
-
-        <section className={`meal-drawer${drawer ? ' is-open' : ''}`} data-no-dismiss aria-label="Tu plan, contexto y nota">
-          <button type="button" className="meal-drawer-toggle" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+        <details className="meal-more" open={more} onToggle={(event) => setMore(event.currentTarget.open)}>
+          <summary>
             <span>
               Tu plan, contexto y nota
               {(entry?.note?.trim() || dessertEntry?.note?.trim()) && (
@@ -150,8 +160,8 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
               )}
             </span>
             <Icon name="right" size={20} />
-          </button>
-          <div className="meal-drawer-body" inert={!drawer}>
+          </summary>
+          <div className="meal-more-body">
             <h3 className="drawer-label">Opciones del plan</h3>
             <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
 
@@ -209,7 +219,7 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
               />
             )}
           </div>
-        </section>
+        </details>
 
         <p className="sr-only" aria-live="polite">
           {status ? `${meal.name}: ${statusInfo(status).label.toLowerCase()}` : ''}

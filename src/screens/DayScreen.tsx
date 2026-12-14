@@ -271,7 +271,11 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
 
         <div className="section-head">
           <h2>{isToday ? 'Tu día' : 'Comidas'}</h2>
-          <span>Tocá para ver o cambiar</span>
+          <button type="button" className="section-link" onClick={() => setAdding('new')}>
+            <Icon name="plus" size={16} />
+            Agregar
+            <span className="sr-only"> una comida fuera del plan</span>
+          </button>
         </div>
         <ul className="meal-pills">
           {mains.map(({ meal, hour: mealHour }) => (
@@ -314,23 +318,15 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
               />
             </li>
           ))}
-          <li>
-            <button type="button" className="meal-pill add-pill" onClick={() => setAdding('new')}>
-              <span className="pill-badge" aria-hidden="true">
-                <Icon name="plus" size={20} />
-              </span>
-              <span className="pill-name">Agregar</span>
-              <span className="sr-only"> una comida fuera del plan</span>
-            </button>
-          </li>
         </ul>
 
         <h2 className="sr-only">Agua, entrenamiento y suplementos</h2>
-        <div className="tile-pair">
+        {/* Una sola fila para que el día entero entre en la pantalla. */}
+        <div className={plan.waterLiters > 0 ? 'tile-row' : 'tile-row two'}>
           <LoggedTile data={data} date={date} log={log} />
+          {plan.waterLiters > 0 && <WaterTile date={date} log={log} liters={plan.waterLiters} update={update} />}
           <TrainingTile data={data} date={date} log={log} update={update} />
         </div>
-        {plan.waterLiters > 0 && <WaterTile date={date} log={log} liters={plan.waterLiters} update={update} />}
         <SupplementsCard data={data} date={date} log={log} update={update} />
       </div>
 
@@ -558,17 +554,17 @@ function MealPill(props: {
       onClick={props.onOpen}
       {...(props.onLong ? press : {})}
     >
-      <span className="pill-time">{props.late ? 'Te quedó' : (props.time ?? '')}</span>
-      <span className="pill-badge" aria-hidden="true">
-        {status ? <Icon name={status} size={18} /> : <i className="pill-dot" />}
-      </span>
       <span className="pill-name">{props.name}</span>
-      {(dessert !== undefined || props.note) && (
-        <span className="pill-extras" aria-hidden="true">
-          {dessert !== undefined && <i className={`pill-dessert${dessert ? ` is-${dessert}` : ''}`} title="Postre" />}
-          {props.note && <Icon name="note" size={12} />}
-        </span>
-      )}
+      <span className="pill-meta" aria-hidden="true">
+        <span className="pill-time">{props.late ? 'Te quedó' : (props.time ?? '')}</span>
+        {(status || dessert !== undefined || props.note) && (
+          <span className="pill-extras">
+            {status && <Icon name={status} size={14} />}
+            {dessert !== undefined && <i className={`pill-dessert${dessert ? ` is-${dessert}` : ''}`} title="Postre" />}
+            {props.note && <Icon name="note" size={12} />}
+          </span>
+        )}
+      </span>
     </button>
   )
 }
@@ -640,9 +636,9 @@ function TrainingTile({ data, date, log, update }: { data: AppData; date: string
       aria-pressed={trained}
       onClick={() => update((current) => toggleTrained(current, date))}
     >
-      <span className="tile-label">{goal ? `Entreno · ${count} de ${goal}` : 'Entreno'}</span>
-      <Icon name="entreno" size={40} />
-      <span className="tile-title">{trained ? '¡Entrenaste!' : '¿Entrenaste?'}</span>
+      <span className="tile-label">{goal ? `Entreno · ${count}/${goal}` : 'Entreno'}</span>
+      <Icon name="entreno" size={28} />
+      <span className="tile-title">{trained ? '¡Sí!' : '¿Entrenaste?'}</span>
     </button>
   )
 }
@@ -662,13 +658,11 @@ function WaterTile(props: { date: string; log: DayLog; liters: number; update: U
         </svg>
       </div>
       <div className="water-content">
-        <div>
-          <span className="tile-label">Agua</span>
-          <span className="tile-value">
-            {format(log.waterMl)}
-            <small> / {format(targetMl)} L</small>
-          </span>
-        </div>
+        <span className="tile-label">Agua</span>
+        <span className="tile-value">
+          {format(log.waterMl)}
+          <small>/{format(targetMl)} L</small>
+        </span>
         <div className="water-buttons">
           <button
             type="button"

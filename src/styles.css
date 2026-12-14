@@ -2874,7 +2874,7 @@ a.desk-day.selected:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin: 0.25rem 0 1rem;
+  margin: 0 0 0.5rem;
 }
 
 .day-date {
@@ -2884,7 +2884,7 @@ a.desk-day.selected:hover {
 }
 
 .day-num {
-  font-size: 4.25rem;
+  font-size: 3rem;
   line-height: 0.9;
   letter-spacing: -0.045em;
 }
@@ -2892,9 +2892,9 @@ a.desk-day.selected:hover {
 .day-label {
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
   letter-spacing: 0;
 }
 
@@ -2907,7 +2907,7 @@ a.desk-day.selected:hover {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.375rem;
-  margin: 0 0 1rem;
+  margin: 0 0 0.75rem;
 }
 
 .week-day {
@@ -2915,10 +2915,10 @@ a.desk-day.selected:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  height: 3.75rem;
+  gap: 0;
+  height: 3.125rem;
   border: 2px solid transparent;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
@@ -2971,11 +2971,33 @@ a.desk-day.selected:hover {
   opacity: 0.35;
 }
 
-/* Avisos de Hoy: tarjeta neutra. */
+/* Avisos de Hoy: tarjeta neutra y en una sola fila. */
 .day-slide .banner {
-  border-radius: var(--r-lg);
+  flex-wrap: nowrap;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 3rem 0.5rem 1rem;
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow-1);
+}
+
+.day-slide .banner > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-slide .banner .chip {
+  flex: none;
+  min-height: 2.25rem;
+}
+
+.day-slide .banner-close {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.day-slide .status-legend {
+  flex-wrap: wrap;
 }
 
 .status-legend {
@@ -3004,9 +3026,8 @@ a.desk-day.selected:hover {
 .now-card {
   display: flex;
   flex-direction: column;
-  min-height: 15.5rem;
-  margin: 0 0 1.5rem;
-  padding: 1.375rem;
+  margin: 0 0 1rem;
+  padding: 1.125rem 1.25rem 1.25rem;
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--shadow-1);
@@ -3069,7 +3090,7 @@ a.desk-day.selected:hover {
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-display);
-  font-size: 2.75rem;
+  font-size: 2.25rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -3079,18 +3100,23 @@ a.desk-day.selected:hover {
   opacity: 0.45;
 }
 
+/* Dos líneas: lo completo está en el detalle. */
 .now-summary {
-  margin: 0.5rem 0 0;
+  display: -webkit-box;
+  margin: 0.375rem 0 0;
+  overflow: hidden;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.4;
   opacity: 0.8;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .now-actions {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
 }
 
 .now-choice {
@@ -3124,8 +3150,8 @@ a.desk-day.selected:hover {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3.375rem;
-  margin: 1.25rem 0 0;
+  min-height: 3.25rem;
+  margin: 1rem 0 0;
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 800;
@@ -3153,28 +3179,40 @@ a.desk-day.selected:hover {
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin: 0 0 0.625rem;
+  margin: 0 0 0.5rem;
 }
 
 .section-head h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
-.section-head span {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--text);
+  font: 600 0.875rem var(--font-ui);
+  transition: transform 0.4s var(--ease-pop);
+}
+
+.section-link:active {
+  transform: scale(0.94);
 }
 
 /* Una píldora por comida: neutra hasta que se carga, del color de lo elegido después. */
 .meal-pills {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.375rem;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.625rem;
   padding: 0;
   list-style: none;
 }
@@ -3187,14 +3225,14 @@ a.desk-day.selected:hover {
   display: flex;
   flex: 1;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.125rem;
   min-width: 0;
-  min-height: 8.5rem;
-  padding: 0.75rem 0.25rem 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.625rem;
   border: 2px solid transparent;
-  border-radius: 24px;
+  border-radius: 18px;
+  text-align: left;
   background: var(--surface);
   box-shadow: var(--shadow-1);
   color: var(--text);
@@ -3241,58 +3279,39 @@ a.desk-day.selected:hover {
   border: 2px dashed var(--line-strong);
 }
 
+.pill-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 0.875rem;
+}
+
 .pill-time {
-  min-height: 1rem;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  opacity: 0.7;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .meal-pill.is-late .pill-time {
-  font-size: 0.6875rem;
-}
-
-.pill-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
-}
-
-.meal-pill[class*=' is-'] .pill-badge .icon {
-  animation: pop 0.35s var(--ease-pop);
-}
-
-.pill-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.45;
+  opacity: 1;
 }
 
 .pill-name {
-  display: -webkit-box;
-  max-width: 100%;
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
-  hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pill-extras {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  height: 0.75rem;
+  gap: 0.1875rem;
 }
 
 .pill-dessert {
@@ -3322,16 +3341,52 @@ a.desk-day.selected:hover {
   background: var(--skipped);
 }
 
-.add-pill {
-  justify-content: center;
+/* Registradas, Agua y Entreno en una fila. */
+.tile-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
-  border: 2px dashed var(--line-strong);
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
+  margin-bottom: 0.5rem;
 }
 
-/* Tarjetas de Registradas, Entreno, Agua y Suplementos. */
+.tile-row.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile-row .tile {
+  gap: 0.375rem;
+  min-height: 7.5rem;
+  padding: 0.75rem 0.8125rem;
+  border-radius: var(--r-md);
+}
+
+.tile-row .tile-label {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.tile-row .tile-value {
+  font-size: 2rem;
+}
+
+.tile-row .tile-value small {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+.tile-row .tile-title {
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+}
+
+.tile-row .logged-bars {
+  gap: 3px;
+}
+
+.tile-row .logged-bars i {
+  height: 6px;
+}
+
 .tile-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3450,10 +3505,7 @@ a.desk-day.selected:hover {
 }
 
 .water-tile {
-  justify-content: center;
   width: 100%;
-  min-height: 8.75rem;
-  margin-bottom: 0.625rem;
 }
 
 .water-fill {
@@ -3482,9 +3534,10 @@ a.desk-day.selected:hover {
 .water-content {
   position: relative;
   display: flex;
-  align-items: center;
+  flex: 1;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.25rem;
   width: 100%;
 }
 
@@ -3493,25 +3546,17 @@ a.desk-day.selected:hover {
   opacity: 0.75;
 }
 
-.water-tile .tile-value {
-  font-size: 2.75rem;
-}
-
-.water-tile .tile-value small {
-  font-size: 1.25rem;
-}
-
 .water-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .water-buttons button {
   display: flex;
   align-items: center;
+  flex: 1;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
+  height: 2.25rem;
   border: 0;
   border-radius: 999px;
   transition: transform 0.4s var(--ease-pop);
@@ -3536,6 +3581,44 @@ a.desk-day.selected:hover {
   --tint: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
+}
+
+/* En Hoy, compacta: sin ícono, título chico y los suplementos en la misma tarjeta. */
+.day-slide .habit-suplementos {
+  padding: 0.625rem 0.75rem 0.75rem 1rem;
+  border-radius: var(--r-md);
+}
+
+.day-slide .habit-suplementos .meal-badge {
+  display: none;
+}
+
+.day-slide .habit-suplementos .habit-title {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.day-slide .habit-suplementos .habit-name {
+  font-size: 1rem;
+}
+
+.day-slide .habit-suplementos .habit-sub {
+  font-size: 0.8125rem;
+}
+
+.day-slide .habit-suplementos .habit-head .link {
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.day-slide .supplements {
+  margin-top: 0.375rem;
+}
+
+.day-slide .supplement {
+  min-height: 2.375rem;
+  font-size: 0.875rem;
 }
 
 .habit-suplementos .habit-head .meal-badge {
@@ -3579,135 +3662,100 @@ a.desk-day.selected:hover {
   letter-spacing: -0.02em;
 }
 
-/* ---------- Detalle de una comida (pantalla completa) ---------- */
+/* ---------- Hoja de una comida ---------- */
 
-.meal-backdrop {
-  align-items: stretch;
-}
-
-/*
- * Neutra hasta que respondés; después toma el color de lo elegido.
- * --fill: fondo, --ink: texto, --rule: líneas entre respuestas.
- */
-.meal-screen {
-  --fill: var(--bg);
-  --ink: var(--text);
-  --rule: var(--line);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 34rem);
-  height: 100dvh;
-  overflow: hidden;
-  padding-top: calc(env(safe-area-inset-top) + 1rem);
-  background: var(--fill);
-  color: var(--ink);
+/* Sube desde abajo, del tamaño justo; al elegir toma el color de lo elegido y se cierra sola. */
+.meal-sheet {
+  --chip: var(--sunk);
+  padding-top: 0.625rem;
   transition:
-    background-color 0.5s ease,
-    color 0.4s ease;
-  animation: meal-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
-.meal-screen:focus {
-  outline: none;
+.meal-sheet.is-done,
+.meal-sheet.is-partial,
+.meal-sheet.is-failed,
+.meal-sheet.is-skipped {
+  --chip: color-mix(in srgb, var(--on-status) 9%, transparent);
+  color: var(--on-status);
 }
 
-.meal-screen.is-done,
-.meal-screen.is-partial,
-.meal-screen.is-failed,
-.meal-screen.is-skipped {
-  --ink: var(--on-status);
-  --rule: var(--on-status);
+.meal-sheet.is-done {
+  --status: var(--done);
+  background: var(--done);
 }
 
-.meal-screen.is-done {
-  --fill: var(--done);
+.meal-sheet.is-partial {
+  --status: var(--partial);
+  background: var(--partial);
 }
 
-.meal-screen.is-partial {
-  --fill: var(--partial);
+.meal-sheet.is-failed {
+  --status: var(--failed);
+  background: var(--failed);
 }
 
-.meal-screen.is-failed {
-  --fill: var(--failed);
+.meal-sheet.is-skipped {
+  --status: var(--skipped);
+  background: var(--skipped);
 }
 
-.meal-screen.is-skipped {
-  --fill: var(--skipped);
+.meal-sheet[class*=' is-'] small,
+.meal-sheet[class*=' is-'] .drawer-label,
+.meal-sheet[class*=' is-'] .drawer-context > span:first-child {
+  color: inherit;
+  opacity: 0.7;
 }
 
-@keyframes meal-in {
-  from {
-    clip-path: circle(0% at 50% 100%);
-  }
-  to {
-    clip-path: circle(150% at 50% 100%);
-  }
+.meal-sheet .round-button {
+  background: var(--chip);
+  color: inherit;
 }
 
-.meal-screen-head {
+.meal-sheet-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  padding: 0 1.25rem;
+  margin-bottom: 0.875rem;
 }
 
-.meal-screen-head .round-button {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: var(--ink);
+.meal-sheet-head h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
 }
 
-.meal-screen-head h2 {
-  font-size: 1.375rem;
-  line-height: 1.1;
-}
-
-.meal-screen-head small {
-  color: inherit;
-  font-size: 0.8125rem;
+.meal-sheet-head small {
   font-weight: 600;
-  opacity: 0.75;
 }
 
 .meal-options {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  margin-top: 0.875rem;
-  border-top: 2px solid var(--rule);
-  transition: border-color 0.4s;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
 .meal-option {
   display: flex;
-  flex: 1 1 0;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.625rem;
   min-height: 3.5rem;
-  padding: 0 1.25rem 0 1.375rem;
+  padding: 0 0.75rem 0 0.5rem;
   border: 0;
-  border-bottom: 2px solid var(--rule);
-  background: transparent;
-  color: var(--ink);
+  border-radius: var(--r-md);
+  background: var(--chip);
+  color: inherit;
+  font: 700 0.9375rem var(--font-ui);
   text-align: left;
   transition:
-    flex-grow 0.55s var(--ease-spring),
-    background-color 0.35s,
-    color 0.35s,
-    opacity 0.35s,
-    border-color 0.4s;
-  animation: word-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    background-color 0.25s,
+    color 0.25s,
+    transform 0.4s var(--ease-pop);
 }
 
-.meal-option-label {
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 9vw, 2.5rem);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.045em;
-  transition: font-size 0.45s var(--ease-spring);
+.meal-option:active {
+  transform: scale(0.95);
 }
 
 .meal-option-icon {
@@ -3715,73 +3763,42 @@ a.desk-day.selected:hover {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border: 2.5px solid var(--status);
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 999px;
   background: var(--status);
   color: var(--on-status);
-  transition:
-    background-color 0.35s,
-    border-color 0.35s,
-    color 0.35s;
 }
 
-.meal-option:active .meal-option-icon {
-  transform: scale(0.92);
+.meal-option-label {
+  min-width: 0;
+  line-height: 1.15;
 }
 
-/* Con una respuesta elegida: esa crece e invierte; las otras se achican y apagan. */
-.meal-screen[class*=' is-'] .meal-option {
-  opacity: 0.55;
-}
-
-.meal-screen[class*=' is-'] .meal-option-label {
-  font-size: clamp(1.5rem, 7.5vw, 2.125rem);
-}
-
-.meal-screen[class*=' is-'] .meal-option-icon {
-  border-color: var(--on-status);
-  background: transparent;
-}
-
+/* Lo elegido va invertido para que se distinga sobre la hoja ya pintada. */
 .meal-option[aria-pressed='true'] {
-  flex-grow: 2.2;
   background: var(--on-status);
   color: var(--status);
-  opacity: 1 !important;
 }
 
-.meal-screen[class*=' is-'] .meal-option[aria-pressed='true'] .meal-option-label {
-  font-size: clamp(2rem, 10.5vw, 3rem);
-}
-
-.meal-screen[class*=' is-'] .meal-option[aria-pressed='true'] .meal-option-icon {
-  border-color: var(--status);
-  background: var(--status);
-  color: var(--on-status);
-}
-
-@keyframes word-in {
-  from {
-    opacity: 0;
-    transform: translateX(-1.875rem);
-  }
+.meal-option[aria-pressed='true'] .meal-option-icon {
+  animation: pop 0.35s var(--ease-pop);
 }
 
 .meal-dessert {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  min-height: 4.5rem;
-  padding: 0.5rem 0.875rem 0.5rem 1.375rem;
+  margin-top: 0.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+  border-radius: var(--r-md);
+  background: var(--chip);
 }
 
 .meal-dessert-label {
   min-width: 0;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25;
 }
@@ -3800,16 +3817,16 @@ a.desk-day.selected:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
   padding: 0;
-  border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
+  background: var(--status);
+  color: var(--on-status);
+  opacity: 0.55;
   transition:
-    background-color 0.3s,
-    border-color 0.3s,
+    opacity 0.25s,
     transform 0.4s var(--ease-pop);
 }
 
@@ -3818,71 +3835,45 @@ a.desk-day.selected:hover {
 }
 
 .dessert-choice[aria-pressed='true'] {
-  border-color: var(--on-status);
-  background: var(--status);
-  color: var(--on-status);
+  outline: 2.5px solid currentColor;
+  outline-offset: -2.5px;
+  box-shadow: 0 0 0 2px var(--on-status);
+  opacity: 1;
 }
 
-.meal-drawer-space {
-  flex: none;
-  height: calc(env(safe-area-inset-bottom) + 4.75rem);
+.meal-more {
+  margin-top: 0.75rem;
 }
 
-/* Cajón de abajo: plegado muestra solo su título; abierto, el plan, el contexto y la nota. */
-.meal-drawer {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+.meal-more > summary {
   display: flex;
-  flex-direction: column;
-  max-height: 85%;
-  border-radius: 32px 32px 0 0;
-  background: var(--surface);
-  box-shadow: 0 -10px 40px rgb(20 18 16 / 0.22);
-  color: var(--text);
-  transform: translateY(calc(100% - 4.5rem - env(safe-area-inset-bottom)));
-  transition: transform 0.55s var(--ease-spring);
-}
-
-.meal-drawer.is-open {
-  transform: none;
-}
-
-.meal-drawer-toggle {
-  display: flex;
-  flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  height: 4.5rem;
-  padding: 0 1.375rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-weight: 700;
-  text-align: left;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
 }
 
-.meal-drawer-toggle > span {
+.meal-more > summary > span {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.375rem;
 }
 
-.meal-drawer-toggle > .icon {
-  transform: rotate(-90deg);
-  transition: transform 0.45s var(--ease-pop);
+.meal-more > summary > .icon {
+  opacity: 0.6;
+  transition: transform 0.3s var(--ease-spring);
 }
 
-.meal-drawer.is-open .meal-drawer-toggle > .icon {
+.meal-more[open] > summary > .icon {
   transform: rotate(90deg);
 }
 
-.meal-drawer-body {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 1.375rem calc(env(safe-area-inset-bottom) + 1.5rem);
+.meal-more-body {
+  padding: 0.25rem 0 0.5rem;
 }
 
 .drawer-label {
@@ -3900,13 +3891,13 @@ a.desk-day.selected:hover {
   margin-top: 0;
 }
 
-.meal-drawer-body .plan-options {
+.meal-more-body .plan-options {
   padding: 0 1rem;
   border-radius: var(--r-md);
-  background: var(--sunk);
+  background: var(--chip);
 }
 
-.meal-drawer-body .check {
+.meal-more-body .check {
   margin-top: 0.75rem;
 }
 
@@ -3937,8 +3928,8 @@ a.desk-day.selected:hover {
   padding: 0 0.5rem;
   border: 0;
   border-radius: 999px;
-  background: var(--sunk);
-  color: var(--text);
+  background: var(--chip);
+  color: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   transition:
@@ -3956,20 +3947,19 @@ a.desk-day.selected:hover {
   color: var(--on-accent);
 }
 
-.meal-drawer-body textarea {
+.meal-sheet[class*=' is-'] .drawer-chips button[aria-pressed='true'] {
+  background: var(--on-status);
+  color: var(--status);
+}
+
+.meal-more-body textarea {
   margin-top: 0;
+  background: var(--chip);
+  color: inherit;
 }
 
-.meal-drawer-body textarea + textarea {
+.meal-more-body textarea + textarea {
   margin-top: 0.5rem;
-}
-
-@media (min-width: 34rem) {
-  .meal-screen {
-    height: min(100dvh, 52rem);
-    margin: auto;
-    border-radius: var(--r-xl);
-  }
 }
 
 /* ---------- Encabezado de Semana y Plan ---------- */
