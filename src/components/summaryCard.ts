@@ -125,7 +125,6 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   const detail = [
     ...wrap(ctx, 'Lo parecido cuenta la mitad', textW),
     ...wrap(ctx, `${score.logged} de ${score.total} comidas registradas`, textW),
-    ...(score.counts.skipped ? wrap(ctx, `${score.counts.skipped} sin comer`, textW) : []),
   ]
   let ty = cy - (strong.length * 21 + 4 + detail.length * 18) / 2
   ctx.font = font(600, 16)
@@ -143,18 +142,22 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   })
   y += 112 + 18
 
-  // Conteos por estado.
-  const counts = [
+  // Conteos por estado. "No la comí" solo aparece si hubo alguna; con ella van de a dos por fila.
+  const counts: [number, string, string][] = [
     [score.counts.done, 'Como el plan', C.done],
     [score.counts.partial, 'Parecido', C.partial],
     [score.counts.failed, 'Comí otra cosa', C.failed],
-  ] as const
-  const countW = (INNER - 16) / 3
+    ...(score.counts.skipped ? [[score.counts.skipped, 'No la comí', C.skipped] as [number, string, string]] : []),
+  ]
+  const columns = counts.length === 4 ? 2 : 3
+  const countW = (INNER - 8 * (columns - 1)) / columns
   ctx.font = font(500, 11.5)
   const labelLines = counts.map(([, label]) => wrap(ctx, label, countW - 33))
   const countH = 40 + Math.max(...labelLines.map((entry) => entry.length)) * 14 + 6
+  const startY = y
   counts.forEach(([value, , color], index) => {
-    const x = PAD + index * (countW + 8)
+    const x = PAD + (index % columns) * (countW + 8)
+    const y = startY + Math.floor(index / columns) * (countH + 8)
     ctx.strokeStyle = C.line
     ctx.lineWidth = 1
     box(ctx, x + 0.5, y + 0.5, countW - 1, countH - 1, 14)
@@ -170,7 +173,8 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     ctx.font = font(500, 11.5)
     labelLines[index]!.forEach((line, row) => ctx.fillText(line, x + 23, y + 40 + row * 14))
   })
-  y += countH + 20
+  const countRows = Math.ceil(counts.length / columns)
+  y += countRows * countH + (countRows - 1) * 8 + 20
 
   y = summary.dates.length <= 14 ? dayBars(ctx, summary, y) : calendar(ctx, summary, y)
   y += 20
