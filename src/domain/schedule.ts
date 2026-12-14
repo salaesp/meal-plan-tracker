@@ -43,7 +43,9 @@ export function orderedMains(plan: Plan, times: MealTimes = {}): TimedMeal[] {
 
 export const snackMeals = (plan: Plan) => plan.meals.filter((meal) => meal.kind === 'snack')
 
-const isLogged = (log: DayLog, id: string) => Boolean(log.items[id]?.status)
+/** Una comida está registrada cuando lo están ella y su postre, si lleva. */
+export const isLogged = (log: DayLog, meal: Meal) =>
+  Boolean(log.items[meal.id]?.status) && (!meal.dessert || Boolean(log.items[`${meal.id}:dessert`]?.status))
 
 /** Índice de la comida que toca por horario (sin mirar si está registrada). */
 function scheduledIndex(mains: TimedMeal[], hour: number): number {
@@ -53,8 +55,8 @@ function scheduledIndex(mains: TimedMeal[], hour: number): number {
 /** Comida para la tarjeta "Ahora": la que toca o la próxima sin registrar; si no, una colación pendiente. */
 export function focusMeal(plan: Plan, log: DayLog, hour: number, times?: MealTimes): Meal | null {
   const mains = orderedMains(plan, times)
-  const next = mains.slice(scheduledIndex(mains, hour)).find((entry) => !isLogged(log, entry.meal.id))
-  return next?.meal ?? snackMeals(plan).find((meal) => !isLogged(log, meal.id)) ?? null
+  const next = mains.slice(scheduledIndex(mains, hour)).find((entry) => !isLogged(log, entry.meal))
+  return next?.meal ?? snackMeals(plan).find((meal) => !isLogged(log, meal)) ?? null
 }
 
 /** Comidas principales que ya pasaron y quedaron sin registrar. */
@@ -62,7 +64,7 @@ export function pendingMeals(plan: Plan, log: DayLog, hour: number, times?: Meal
   const mains = orderedMains(plan, times)
   return mains
     .slice(0, scheduledIndex(mains, hour))
-    .filter((entry) => !isLogged(log, entry.meal.id))
+    .filter((entry) => !isLogged(log, entry.meal))
     .map((entry) => entry.meal)
 }
 
@@ -70,5 +72,5 @@ export function pendingMeals(plan: Plan, log: DayLog, hour: number, times?: Meal
 export function nextMeal(plan: Plan, log: DayLog, mealId: string, times?: MealTimes): Meal | null {
   const mains = orderedMains(plan, times)
   const index = mains.findIndex((entry) => entry.meal.id === mealId)
-  return mains.slice(index + 1).find((entry) => !isLogged(log, entry.meal.id) && entry.meal.id !== mealId)?.meal ?? null
+  return mains.slice(index + 1).find((entry) => !isLogged(log, entry.meal) && entry.meal.id !== mealId)?.meal ?? null
 }

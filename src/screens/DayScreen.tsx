@@ -13,8 +13,17 @@ import {
 import { QuickMenu } from '../components/QuickMenu'
 import { Icon } from '../components/icons'
 import { addDays, formatDay, longWeekday, monthName, parseISODate } from '../domain/dates'
-import { mealSummary } from '../domain/parsing'
-import { focusMeal, formatTime, LEAD_HOURS, nextMeal, orderedMains, pendingMeals, type MealTimes } from '../domain/schedule'
+import { mealSummary, sectionHint } from '../domain/parsing'
+import {
+  focusMeal,
+  formatTime,
+  isLogged,
+  LEAD_HOURS,
+  nextMeal,
+  orderedMains,
+  pendingMeals,
+  type MealTimes,
+} from '../domain/schedule'
 import {
   addedKey,
   addedMeals,
@@ -23,8 +32,10 @@ import {
   changeWater,
   copyableDays,
   copyDay,
+  dayChecklist,
   dayLog,
   dayScore,
+  dessertKey,
   dismissMissedDay,
   hasLogged,
   missedDay,
@@ -178,14 +189,16 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   /** Comida tocada en la línea del día: pasa a la tarjeta grande hasta marcarla. */
   const [picked, setPicked] = useState<string | null>(null)
   useEffect(() => setPicked(null), [date])
-  const firstOpen = line.find((entry) => !log.items[entry.meal.id]?.status)?.meal ?? null
+  const firstOpen = line.find((entry) => !isLogged(log, entry.meal))?.meal ?? null
   const hero = line.find((entry) => entry.meal.id === picked)?.meal ?? (isToday ? focus : firstOpen)
   const heroKicker = (meal: Meal) => {
     const status = log.items[meal.id]?.status
     if (isToday && meal.id === focus?.id && !status) return nowKicker(meal, mains, hour)
     const timed = mains.find((entry) => entry.meal.id === meal.id)
     const when = timed ? formatTime(timed.hour) : 'Colación'
-    return status ? `${when} · ${statusInfo(status).label}` : when
+    if (!status) return when
+    const missingDessert = meal.dessert && !log.items[dessertKey(meal.id)]?.status
+    return `${when} · ${statusInfo(status).label}${missingDessert ? ' · Falta el postre' : ''}`
   }
   /** Cierra el menú y, cuando el historial volvió a su lugar, navega (si no, el `back` del menú deshace la navegación). */
   const closeMenuThen = (go: () => void) => {
@@ -252,7 +265,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
-        <DayRing log={log} meals={line.map((entry) => entry.meal)} />
+        <DayRing log={log} keys={dayChecklist(data, date).map((item) => item.key)} />
 
         {hero && (
           <NowCard
@@ -260,10 +273,14 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
             meal={hero}
             kicker={heroKicker(hero)}
             status={log.items[hero.id]?.status}
+            dessert={hero.dessert ? (log.items[dessertKey(hero.id)]?.status ?? null) : undefined}
             onOpen={() => open(hero.id)}
             onMark={(key, status) => {
               mark(key, status)
-              setPicked(null)
+              // Si todavía falta el postre (o la comida), la tarjeta queda en esta comida.
+              const other = key === hero.id ? (hero.dessert ? dessertKey(hero.id) : null) : hero.id
+              if (!other || log.items[other]?.status) setPicked(null)
+              else setPicked(hero.id)
             }}
           />
         )}
@@ -284,6 +301,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
                 time={pending.some((entry) => entry.id === meal.id) ? 'Te quedó' : mealHour === null ? 'libre' : formatTime(mealHour)}
                 late={pending.some((entry) => entry.id === meal.id)}
                 status={log.items[meal.id]?.status}
+                dessert={meal.dessert ? (log.items[dessertKey(meal.id)]?.status ?? null) : undefined}
                 selected={meal.id === hero?.id}
                 onPick={() => setPicked(meal.id)}
                 onLong={(anchor) => setQuick({ meal, anchor })}
@@ -413,6 +431,9 @@ function nowKicker(meal: Meal, mains: { meal: Meal; hour: number }[], hour: numb
   return `${timed.hour - LEAD_HOURS <= hour ? 'Ahora' : 'Sigue'} · ${formatTime(timed.hour)}`
 }
 
+/** "Fruta o yogur": lo que dice el plan del postre, en una línea. */
+const dessertHint = (meal: Meal) => (meal.dessert ?? []).map(sectionHint).filter(Boolean).join(' + ')
+
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Cuánto se ve el color elegido en la tarjeta antes de pasar a la comida siguiente. */
@@ -427,6 +448,8 @@ function NowCard(props: {
   meal: Meal
   kicker: string
   status?: Status
+  /** Estado del postre (`null` sin marcar), o `undefined` si la comida no lleva. */
+  dessert?: Status | null
   onOpen: () => void
   onMark: (key: string, status: Status) => void
 }) {
@@ -458,6 +481,8 @@ function NowCard(props: {
       run,
       timer: setTimeout(() => {
         pending.current = null
+        // Con el postre pendiente la tarjeta sigue en esta comida: vuelve a mostrar los botones.
+        setFlash(null)
         run()
       }, FLASH_MS),
     }
@@ -499,6 +524,29 @@ function NowCard(props: {
           ))}
         </div>
       )}
+      {props.dessert !== undefined && !flash && (
+        <div className="now-dessert" role="group" aria-label={`Cómo fue el postre de ${meal.name.toLowerCase()}`}>
+          <span className="now-dessert-label">
+            Postre
+            <small>{props.dessert ? statusInfo(props.dessert).label : dessertHint(meal)}</small>
+          </span>
+          {STATUSES.map((entry) => (
+            <button
+              key={entry.value}
+              type="button"
+              className={`now-dessert-choice choice-${entry.value}`}
+              aria-label={entry.label}
+              aria-pressed={props.dessert === entry.value}
+              onClick={() => {
+                vibrate()
+                props.onMark(dessertKey(meal.id), entry.value)
+              }}
+            >
+              <Icon name={entry.value} size={18} />
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -511,24 +559,28 @@ function LineNode(props: {
   name: string
   time: string
   status?: Status
+  /** Estado del postre (`null` sin marcar), o `undefined` si no lleva. */
+  dessert?: Status | null
   late?: boolean
   selected?: boolean
   onPick: () => void
   onLong?: (anchor: DOMRect) => void
 }) {
   const press = useLongPress(props.onLong ?? (() => {}))
-  const { status } = props
+  const { status, dessert } = props
+  const dessertLabel = dessert === undefined ? '' : `, postre: ${dessert ? statusInfo(dessert).label : 'sin registrar'}`
   return (
     <button
       type="button"
       className={`line-node${status ? ` has-status is-${status}` : ''}${props.selected ? ' is-selected' : ''}${props.late ? ' is-late' : ''}`}
-      aria-label={`${props.name}: ${status ? statusInfo(status).label : 'sin registrar'}${props.late ? ', te quedó' : ''}`}
+      aria-label={`${props.name}: ${status ? statusInfo(status).label : 'sin registrar'}${dessertLabel}${props.late ? ', te quedó' : ''}`}
       aria-current={props.selected ? 'true' : undefined}
       onClick={props.onPick}
       {...(props.onLong ? press : {})}
     >
       <span className="line-dot" aria-hidden="true">
         {status && <Icon name={status} size={18} />}
+        {dessert !== undefined && <i className={`line-dessert${dessert ? ` is-${dessert}` : ''}`} />}
       </span>
       <span className="line-name">{props.name}</span>
       <span className="line-time">{props.time}</span>
@@ -559,25 +611,29 @@ function relativeDay(date: string, today: string): string {
 const RING_R = 44
 const RING_C = 2 * Math.PI * RING_R
 
-/** Cuántas comidas registraste, en un círculo con el color de lo que elegiste en cada una. */
-function DayRing({ log, meals }: { log: DayLog; meals: Meal[] }) {
+/**
+ * Cuántas comidas registraste, en un círculo con el color de lo que elegiste en cada una.
+ * Cuenta lo mismo que el resto de la app: comidas del plan, postres y comidas agregadas.
+ */
+function DayRing({ log, keys }: { log: DayLog; keys: string[] }) {
   const counts = STATUSES.map((entry) => ({
     ...entry,
-    count: meals.filter((meal) => log.items[meal.id]?.status === entry.value).length,
+    count: keys.filter((key) => log.items[key]?.status === entry.value).length,
   }))
+  const total = keys.length
   const logged = counts.reduce((sum, entry) => sum + entry.count, 0)
-  const left = meals.length - logged
+  const left = total - logged
   let start = 0
   const arcs = counts
     .filter((entry) => entry.count > 0)
     .map((entry) => {
-      const length = (entry.count / Math.max(1, meals.length)) * RING_C
+      const length = (entry.count / Math.max(1, total)) * RING_C
       const arc = { status: entry.value, length, start }
       start += length
       return arc
     })
   return (
-    <section className="day-ring" aria-label={`Registraste ${logged} de ${meals.length} comidas`}>
+    <section className="day-ring" aria-label={`Registraste ${logged} de ${total} comidas`}>
       <span className="ring" aria-hidden="true">
         <svg viewBox="0 0 104 104">
           <circle className="ring-track" cx="52" cy="52" r={RING_R} />
@@ -595,7 +651,7 @@ function DayRing({ log, meals }: { log: DayLog; meals: Meal[] }) {
         </svg>
         <span className="ring-value">
           {logged}
-          <small>/{meals.length}</small>
+          <small>/{total}</small>
           <span>comidas</span>
         </span>
       </span>
