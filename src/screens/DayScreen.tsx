@@ -11,10 +11,10 @@ import {
   type Notify,
 } from '../components/common'
 import { QuickMenu } from '../components/QuickMenu'
-import { Icon, StatusIcon } from '../components/icons'
-import { addDays, formatDay, longWeekday, monthName, parseISODate, weekDates, weekdayInitial } from '../domain/dates'
+import { Icon } from '../components/icons'
+import { addDays, formatDay, longWeekday, monthName, parseISODate } from '../domain/dates'
 import { mealSummary } from '../domain/parsing'
-import { focusMeal, formatTime, LEAD_HOURS, nextMeal, orderedMains, pendingMeals, snackMeals } from '../domain/schedule'
+import { focusMeal, formatTime, LEAD_HOURS, nextMeal, orderedMains, pendingMeals, type MealTimes } from '../domain/schedule'
 import {
   addedKey,
   addedMeals,
@@ -23,10 +23,8 @@ import {
   changeWater,
   copyableDays,
   copyDay,
-  dayChecklist,
   dayLog,
   dayScore,
-  dessertKey,
   dismissMissedDay,
   hasLogged,
   missedDay,
@@ -42,7 +40,7 @@ import {
   WATER_STEP_ML,
 } from '../domain/tracking'
 import { trainingGoal, weekTraining } from '../domain/summary'
-import type { AppData, DayLog, Meal, Status } from '../domain/types'
+import type { AppData, DayLog, Meal, Plan, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
 import { AddedMealSheet } from './AddedMealSheet'
 import { MealSheet } from './MealSheet'
@@ -113,6 +111,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const [menu, setMenu] = useState<DOMRect | null>(null)
   /** Hoja de comida agregada: `new` para una nueva, o el id de la que se edita. */
   const [adding, setAdding] = useState<string | null>(null)
+  const [editingSupplements, setEditingSupplements] = useState(false)
   const goTo = (direction: DayDirection) => {
     const target = addDays(date, direction === 'next' ? 1 : -1)
     announceDayChange(target, direction)
@@ -121,7 +120,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const swipe = useSwipe<HTMLDivElement>({
     left: date < today ? () => goTo('next') : undefined,
     right: () => goTo('previous'),
-    enabled: !openMealId && !copying && !quick && !menu && !adding,
+    enabled: !openMealId && !copying && !quick && !menu && !adding && !editingSupplements,
   })
   const enter = useDayEnter(date)
 
@@ -175,7 +174,19 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   }
 
   const mains = orderedMains(plan, times)
-  const snacks = snackMeals(plan)
+  const line = dayLine(plan, times)
+  /** Comida tocada en la línea del día: pasa a la tarjeta grande hasta marcarla. */
+  const [picked, setPicked] = useState<string | null>(null)
+  useEffect(() => setPicked(null), [date])
+  const firstOpen = line.find((entry) => !log.items[entry.meal.id]?.status)?.meal ?? null
+  const hero = line.find((entry) => entry.meal.id === picked)?.meal ?? (isToday ? focus : firstOpen)
+  const heroKicker = (meal: Meal) => {
+    const status = log.items[meal.id]?.status
+    if (isToday && meal.id === focus?.id && !status) return nowKicker(meal, mains, hour)
+    const timed = mains.find((entry) => entry.meal.id === meal.id)
+    const when = timed ? formatTime(timed.hour) : 'Colación'
+    return status ? `${when} · ${statusInfo(status).label}` : when
+  }
   /** Cierra el menú y, cuando el historial volvió a su lugar, navega (si no, el `back` del menú deshace la navegación). */
   const closeMenuThen = (go: () => void) => {
     window.addEventListener('popstate', go, { once: true })
@@ -192,29 +203,35 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
         onAnimationEnd={enter.onAnimationEnd}
       >
         <header className="day-head">
-          <h1 className="day-date">
-            <span className="day-num">{parseISODate(date).getDate()}</span>
-            <span className="day-label">
-              {isToday ? `hoy, ${longWeekday(date)}` : longWeekday(date)}
-              <br />
-              {monthName(date).toLowerCase()}
-            </span>
+          <h1 className="day-title">
+            {isToday ? 'Hoy' : relativeDay(date, today)}
+            <small>{`${longWeekday(date)} ${parseISODate(date).getDate()} de ${monthName(date).toLowerCase()}`}</small>
           </h1>
           <div className="day-head-actions">
+            <button type="button" className="round-button small" aria-label="Día anterior" onClick={() => goTo('previous')}>
+              <Icon name="left" size={20} />
+            </button>
             <button
               type="button"
-              className="round-button"
+              className="round-button small"
+              aria-label="Día siguiente"
+              disabled={!(date < today)}
+              onClick={() => goTo('next')}
+            >
+              <Icon name="right" size={20} />
+            </button>
+            <button
+              type="button"
+              className="round-button small"
               aria-label="Más opciones del día"
               aria-haspopup="menu"
               aria-expanded={Boolean(menu)}
               onClick={(event) => setMenu(event.currentTarget.getBoundingClientRect())}
             >
-              <Icon name="more" />
+              <Icon name="more" size={20} />
             </button>
           </div>
         </header>
-
-        <WeekStrip data={data} date={date} today={today} />
 
         {missed && pending.length === 0 && (
           <div className="banner has-close">
@@ -235,33 +252,22 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
-        {showHint && score.logged < score.total && (
-          <div className="banner has-close status-legend">
-            <span className="legend-title">Cada comida toma el color de lo que elegís:</span>
-            <ul>
-              {STATUSES.map((entry) => (
-                <li key={entry.value}>
-                  <StatusIcon status={entry.value} size={20} />
-                  <span>{entry.label}</span>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="banner-close" aria-label="Cerrar aviso" onClick={dismissHint}>
-              <Icon name="close" size={18} />
-            </button>
-          </div>
-        )}
+        <DayRing log={log} meals={line.map((entry) => entry.meal)} />
 
-        {focus && isToday && (
+        {hero && (
           <NowCard
-            key={focus.id}
-            meal={focus}
-            kicker={nowKicker(focus, mains, hour)}
-            onOpen={() => open(focus.id)}
-            onMark={mark}
+            key={hero.id}
+            meal={hero}
+            kicker={heroKicker(hero)}
+            status={log.items[hero.id]?.status}
+            onOpen={() => open(hero.id)}
+            onMark={(key, status) => {
+              mark(key, status)
+              setPicked(null)
+            }}
           />
         )}
-        {!focus && isToday && score.logged > 0 && (
+        {!hero && isToday && score.logged > 0 && (
           <section className="now-card is-complete" aria-label="Día completo">
             <p className="now-kicker">Listo</p>
             <h2 className="now-name">¡Día completo!</h2>
@@ -269,65 +275,39 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </section>
         )}
 
-        <div className="section-head">
-          <h2>{isToday ? 'Tu día' : 'Comidas'}</h2>
-          <button type="button" className="section-link" onClick={() => setAdding('new')}>
-            <Icon name="plus" size={16} />
-            Agregar
-            <span className="sr-only"> una comida fuera del plan</span>
-          </button>
-        </div>
-        <ul className="meal-pills">
-          {mains.map(({ meal, hour: mealHour }) => (
+        <h2 className="sr-only">Comidas del día</h2>
+        <ol className="day-line">
+          {line.map(({ meal, hour: mealHour }) => (
             <li key={meal.id}>
-              <MealPill
+              <LineNode
                 name={meal.name}
-                time={formatTime(mealHour)}
-                status={log.items[meal.id]?.status}
-                dessert={meal.dessert ? (log.items[dessertKey(meal.id)]?.status ?? null) : undefined}
-                note={hasNote(log, meal.id)}
-                current={meal.id === currentId}
+                time={pending.some((entry) => entry.id === meal.id) ? 'Te quedó' : mealHour === null ? 'libre' : formatTime(mealHour)}
                 late={pending.some((entry) => entry.id === meal.id)}
-                onOpen={() => open(meal.id)}
-                onLong={(anchor) => setQuick({ meal, anchor })}
-              />
-            </li>
-          ))}
-          {snacks.map((meal) => (
-            <li key={meal.id}>
-              <MealPill
-                name={meal.name}
                 status={log.items[meal.id]?.status}
-                dessert={meal.dessert ? (log.items[dessertKey(meal.id)]?.status ?? null) : undefined}
-                note={hasNote(log, meal.id)}
-                current={meal.id === currentId}
-                onOpen={() => open(meal.id)}
+                selected={meal.id === hero?.id}
+                onPick={() => setPicked(meal.id)}
                 onLong={(anchor) => setQuick({ meal, anchor })}
               />
             </li>
           ))}
           {addedMeals(log).map((meal) => (
             <li key={meal.id}>
-              <MealPill
+              <LineNode
                 name={meal.name}
-                time={meal.time}
-                added
+                time={meal.time || 'extra'}
                 status={log.items[addedKey(meal.id)]?.status}
-                note={Boolean(log.items[addedKey(meal.id)]?.note?.trim())}
-                onOpen={() => setAdding(meal.id)}
+                onPick={() => setAdding(meal.id)}
               />
             </li>
           ))}
-        </ul>
+        </ol>
 
         <h2 className="sr-only">Agua, entrenamiento y suplementos</h2>
-        {/* Una sola fila para que el día entero entre en la pantalla. */}
-        <div className={plan.waterLiters > 0 ? 'tile-row' : 'tile-row two'}>
-          <LoggedTile data={data} date={date} log={log} />
-          {plan.waterLiters > 0 && <WaterTile date={date} log={log} liters={plan.waterLiters} update={update} />}
+        {plan.waterLiters > 0 && <WaterTile date={date} log={log} liters={plan.waterLiters} update={update} />}
+        <div className="habit-row">
           <TrainingTile data={data} date={date} log={log} update={update} />
+          <SupplementsTile data={data} date={date} log={log} update={update} onEdit={() => setEditingSupplements(true)} />
         </div>
-        <SupplementsCard data={data} date={date} log={log} update={update} />
       </div>
 
       {openMealId && (
@@ -396,6 +376,9 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
         </DayMenu>
       )}
       {copying && <CopyDaySheet data={data} date={date} onPick={copyFrom} onClose={() => setCopying(false)} />}
+      {editingSupplements && (
+        <SupplementsSheet data={data} date={date} update={update} onClose={() => setEditingSupplements(false)} />
+      )}
     </div>
   )
 }
@@ -430,9 +413,6 @@ function nowKicker(meal: Meal, mains: { meal: Meal; hour: number }[], hour: numb
   return `${timed.hour - LEAD_HOURS <= hour ? 'Ahora' : 'Sigue'} · ${formatTime(timed.hour)}`
 }
 
-const hasNote = (log: DayLog, mealId: string) =>
-  Boolean(log.items[mealId]?.note?.trim() || log.items[dessertKey(mealId)]?.note?.trim())
-
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Cuánto se ve el color elegido en la tarjeta antes de pasar a la comida siguiente. */
@@ -446,6 +426,7 @@ const FLASH_MS = 700
 function NowCard(props: {
   meal: Meal
   kicker: string
+  status?: Status
   onOpen: () => void
   onMark: (key: string, status: Status) => void
 }) {
@@ -483,7 +464,10 @@ function NowCard(props: {
   }
   const summary = mealSummary(meal)
   return (
-    <section className={`now-card${flash ? ` is-${flash}` : ''}`} aria-label={`${props.kicker}: ${meal.name}`}>
+    <section
+      className={`now-card${flash || props.status ? ` is-${flash ?? props.status}` : ''}`}
+      aria-label={`${props.kicker}: ${meal.name}`}
+    >
       <button type="button" className="now-open" onClick={props.onOpen}>
         <span className="now-kicker">{props.kicker}</span>
         <span className="now-name">
@@ -506,6 +490,7 @@ function NowCard(props: {
               type="button"
               className={`now-choice choice-${entry.value}`}
               aria-label={entry.value === 'done' ? undefined : entry.label}
+              aria-pressed={props.status === entry.value}
               onClick={() => choose(entry.value)}
             >
               <Icon name={entry.value} size={entry.value === 'done' ? 22 : 24} />
@@ -519,108 +504,119 @@ function NowCard(props: {
 }
 
 /**
- * Una píldora por comida del día: neutra hasta que se carga y del color de lo elegido después.
- * Tocarla abre su hoja; mantenerla apretada (las del plan) abre las opciones rápidas.
- * `dessert`: estado del postre (`null` sin marcar), o `undefined` si no tiene.
+ * Un punto de la línea del día: neutro y punteado hasta cargarlo, del color de lo elegido después.
+ * Tocarlo la pasa a la tarjeta grande; mantenerlo apretado (las del plan) abre las opciones rápidas.
  */
-function MealPill(props: {
+function LineNode(props: {
   name: string
-  time?: string
+  time: string
   status?: Status
-  dessert?: Status | null
-  note?: boolean
-  current?: boolean
   late?: boolean
-  added?: boolean
-  onOpen: () => void
+  selected?: boolean
+  onPick: () => void
   onLong?: (anchor: DOMRect) => void
 }) {
   const press = useLongPress(props.onLong ?? (() => {}))
-  const { status, dessert } = props
-  const label = [
-    props.added ? `${props.name} (agregada)` : props.name,
-    status ? statusInfo(status).label : 'sin registrar',
-    dessert !== undefined ? `postre: ${dessert ? statusInfo(dessert).label.toLowerCase() : 'sin registrar'}` : '',
-    props.note ? 'con nota' : '',
-    props.late ? 'te quedó sin registrar' : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const { status } = props
   return (
     <button
       type="button"
-      className={`meal-pill${status ? ` is-${status}` : ''}${props.current ? ' is-current' : ''}${props.late ? ' is-late' : ''}`}
-      aria-label={`${label}. Ver detalle`}
-      onClick={props.onOpen}
+      className={`line-node${status ? ` has-status is-${status}` : ''}${props.selected ? ' is-selected' : ''}${props.late ? ' is-late' : ''}`}
+      aria-label={`${props.name}: ${status ? statusInfo(status).label : 'sin registrar'}${props.late ? ', te quedó' : ''}`}
+      aria-current={props.selected ? 'true' : undefined}
+      onClick={props.onPick}
       {...(props.onLong ? press : {})}
     >
-      <span className="pill-name">{props.name}</span>
-      <span className="pill-meta" aria-hidden="true">
-        <span className="pill-time">{props.late ? 'Te quedó' : (props.time ?? '')}</span>
-        {(status || dessert !== undefined || props.note) && (
-          <span className="pill-extras">
-            {status && <Icon name={status} size={14} />}
-            {dessert !== undefined && <i className={`pill-dessert${dessert ? ` is-${dessert}` : ''}`} title="Postre" />}
-            {props.note && <Icon name="note" size={12} />}
-          </span>
-        )}
+      <span className="line-dot" aria-hidden="true">
+        {status && <Icon name={status} size={18} />}
       </span>
+      <span className="line-name">{props.name}</span>
+      <span className="line-time">{props.time}</span>
     </button>
   )
 }
 
-/** Semana del día que se mira: tocar un día lo abre. Los días futuros no se pueden abrir. */
-function WeekStrip({ data, date, today }: { data: AppData; date: string; today: string }) {
-  return (
-    <nav className="week-strip" aria-label="Días de esta semana">
-      {weekDates(date).map((day) => {
-        const content = (
-          <>
-            <span className="week-day-letter">{weekdayInitial(day)}</span>
-            <span className="week-day-num">{parseISODate(day).getDate()}</span>
-            <i className="week-day-dot" aria-hidden="true" />
-          </>
-        )
-        const className = `week-day${day === today ? ' is-today' : ''}${hasLogged(data.days[day]) ? ' has-log' : ''}`
-        return day <= today ? (
-          <a
-            key={day}
-            className={className}
-            href={`#/dia/${day}`}
-            aria-label={formatDay(day)}
-            aria-current={day === date ? 'date' : undefined}
-            onClick={() => day !== date && announceDayChange(day, day > date ? 'next' : 'previous')}
-          >
-            {content}
-          </a>
-        ) : (
-          <span key={day} className={`${className} is-future`} aria-hidden="true">
-            {content}
-          </span>
-        )
-      })}
-    </nav>
+/**
+ * Comidas del día en el orden del plan: las principales según su horario y las colaciones
+ * donde el plan las puso. `hour` es `null` para las que no tienen horario.
+ */
+function dayLine(plan: Plan, times?: MealTimes): { meal: Meal; hour: number | null }[] {
+  const mains = orderedMains(plan, times)
+  let next = 0
+  return plan.meals.map((meal) =>
+    meal.kind === 'meal' ? { meal: mains[next]!.meal, hour: mains[next++]!.hour } : { meal, hour: null },
   )
 }
 
-/** Cuántas registraste, con una barrita por comida del color de lo que elegiste. */
-function LoggedTile({ data, date, log }: { data: AppData; date: string; log: DayLog }) {
-  const items = dayChecklist(data, date)
-  const logged = items.filter((item) => log.items[item.key]?.status).length
+/** "Ayer", "Anteayer" o el día de la semana con mayúscula. */
+function relativeDay(date: string, today: string): string {
+  if (addDays(date, 1) === today) return 'Ayer'
+  if (addDays(date, 2) === today) return 'Anteayer'
+  const day = longWeekday(date)
+  return day.charAt(0).toUpperCase() + day.slice(1)
+}
+
+const RING_R = 44
+const RING_C = 2 * Math.PI * RING_R
+
+/** Cuántas comidas registraste, en un círculo con el color de lo que elegiste en cada una. */
+function DayRing({ log, meals }: { log: DayLog; meals: Meal[] }) {
+  const counts = STATUSES.map((entry) => ({
+    ...entry,
+    count: meals.filter((meal) => log.items[meal.id]?.status === entry.value).length,
+  }))
+  const logged = counts.reduce((sum, entry) => sum + entry.count, 0)
+  const left = meals.length - logged
+  let start = 0
+  const arcs = counts
+    .filter((entry) => entry.count > 0)
+    .map((entry) => {
+      const length = (entry.count / Math.max(1, meals.length)) * RING_C
+      const arc = { status: entry.value, length, start }
+      start += length
+      return arc
+    })
   return (
-    <div className="tile logged-tile">
-      <span className="tile-label">Registradas</span>
-      <span className="tile-value" aria-live="polite">
-        {logged}
-        <small>/{items.length}</small>
+    <section className="day-ring" aria-label={`Registraste ${logged} de ${meals.length} comidas`}>
+      <span className="ring" aria-hidden="true">
+        <svg viewBox="0 0 104 104">
+          <circle className="ring-track" cx="52" cy="52" r={RING_R} />
+          {arcs.map((arc) => (
+            <circle
+              key={arc.status}
+              className={`ring-arc is-${arc.status}`}
+              cx="52"
+              cy="52"
+              r={RING_R}
+              strokeDasharray={`${Math.max(0, arc.length - (arcs.length > 1 ? 3 : 0))} ${RING_C}`}
+              strokeDashoffset={-arc.start}
+            />
+          ))}
+        </svg>
+        <span className="ring-value">
+          {logged}
+          <small>/{meals.length}</small>
+          <span>comidas</span>
+        </span>
       </span>
-      <span className="logged-bars" aria-hidden="true">
-        {items.map((item) => {
-          const status = log.items[item.key]?.status
-          return <i key={item.key} className={status ? `is-${status}` : undefined} />
-        })}
-      </span>
-    </div>
+      <div className="ring-text">
+        <p className="ring-headline">
+          {left === 0 ? '¡Registraste todo!' : left === 1 ? 'Te falta 1 comida' : `Te faltan ${left} comidas`}
+        </p>
+        {/* Sin nada cargado, la leyenda explica los colores; después, cuenta cuántas de cada uno. */}
+        <ul className="ring-legend">
+          {counts
+            .filter((entry) => logged === 0 || entry.count > 0)
+            .map((entry) => (
+              <li key={entry.value}>
+                <i className={`is-${entry.value}`} />
+                {entry.label}
+                {logged > 0 && <b>{entry.count}</b>}
+              </li>
+            ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 
@@ -636,9 +632,11 @@ function TrainingTile({ data, date, log, update }: { data: AppData; date: string
       aria-pressed={trained}
       onClick={() => update((current) => toggleTrained(current, date))}
     >
-      <span className="tile-label">{goal ? `Entreno · ${count}/${goal}` : 'Entreno'}</span>
-      <Icon name="entreno" size={28} />
-      <span className="tile-title">{trained ? '¡Sí!' : '¿Entrenaste?'}</span>
+      <span className="tile-head">
+        <span className="tile-label">{goal ? `Entreno · ${count} de ${goal}` : 'Entreno'}</span>
+        <Icon name="entreno" size={22} />
+      </span>
+      <span className="tile-title">{trained ? '¡Entrenaste!' : '¿Entrenaste?'}</span>
     </button>
   )
 }
@@ -658,10 +656,12 @@ function WaterTile(props: { date: string; log: DayLog; liters: number; update: U
         </svg>
       </div>
       <div className="water-content">
-        <span className="tile-label">Agua</span>
-        <span className="tile-value">
-          {format(log.waterMl)}
-          <small>/{format(targetMl)} L</small>
+        <span className="water-amount">
+          <span className="tile-label">Agua</span>
+          <span className="tile-value">
+            {format(log.waterMl)}
+            <small> / {format(targetMl)} L</small>
+          </span>
         </span>
         <div className="water-buttons">
           <button
@@ -679,6 +679,114 @@ function WaterTile(props: { date: string; log: DayLog; liters: number; update: U
         </div>
       </div>
     </section>
+  )
+}
+
+/** Suplementos: cada uno se marca por separado; "Editar" abre la hoja para sumar o quitar. */
+function SupplementsTile(props: { data: AppData; date: string; log: DayLog; update: Update; onEdit: () => void }) {
+  const { data, date, log, update } = props
+  const list = supplementsFor(data, date)
+  const taken = new Set(log.supplements ?? [])
+  const count = list.filter((entry) => taken.has(entry.id)).length
+  return (
+    <section className="tile supplements-tile" aria-labelledby={`suplementos-${date}`}>
+      <span className="tile-head">
+        <span className="tile-label" id={`suplementos-${date}`}>
+          {list.length ? `Suplementos · ${count} de ${list.length}` : 'Suplementos'}
+        </span>
+        <button type="button" className="tile-edit" onClick={props.onEdit}>
+          {list.length ? 'Editar' : 'Agregar'}
+        </button>
+      </span>
+      {list.length > 0 ? (
+        <ul className="supplement-chips">
+          {list.map((entry) => (
+            <li key={entry.id}>
+              <button
+                type="button"
+                className="supplement-chip"
+                aria-pressed={taken.has(entry.id)}
+                onClick={() => update((current) => toggleSupplement(current, date, entry.id))}
+              >
+                {taken.has(entry.id) && <Icon name="done" size={14} />}
+                {entry.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="tile-foot">Los que tomás todos los días</span>
+      )}
+    </section>
+  )
+}
+
+/** Hoja para sumar o quitar suplementos; los días anteriores no cambian. */
+function SupplementsSheet(props: { data: AppData; date: string; update: Update; onClose: () => void }) {
+  const { data, date, update, onClose } = props
+  useCloseOnBack(onClose)
+  const panel = useRef<HTMLDivElement>(null)
+  useSheetDismiss(panel, onClose)
+  const [text, setText] = useState('')
+  const list = supplementsFor(data, date)
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div
+        ref={panel}
+        className="sheet supplements-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="supplements-title"
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="sheet-handle" aria-hidden="true" />
+        <header className="supplements-sheet-head">
+          <h2 id="supplements-title">Suplementos</h2>
+          <button type="button" className="pill-button small primary" onClick={onClose}>
+            Listo
+          </button>
+        </header>
+        <p className="hint">Los que tomás todos los días. Los días anteriores no cambian.</p>
+        <ul className="supplements-list">
+          {list.map((entry) => (
+            <li key={entry.id}>
+              <span>{entry.name}</span>
+              <button
+                type="button"
+                className="link danger"
+                aria-label={`Quitar ${entry.name}`}
+                onClick={() => update((current) => removeSupplement(current, date, entry.id))}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+          <li>
+            <form
+              className="supplements-add"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+                update((current) => addSupplement(current, date, id, text))
+                setText('')
+              }}
+            >
+              <input
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Ej. vitamina D"
+                aria-label="Suplemento que tomás todos los días"
+                maxLength={60}
+              />
+              <button type="submit" className="pill-button small primary" disabled={!text.trim()}>
+                Agregar
+              </button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
   )
 }
 
