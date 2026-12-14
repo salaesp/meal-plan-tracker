@@ -709,7 +709,7 @@ function SupplementsTile(props: { data: AppData; date: string; log: DayLog; upda
                 onClick={() => update((current) => toggleSupplement(current, date, entry.id))}
               >
                 {taken.has(entry.id) && <Icon name="done" size={14} />}
-                {entry.name}
+                <span className="supplement-name">{entry.name}</span>
               </button>
             </li>
           ))}

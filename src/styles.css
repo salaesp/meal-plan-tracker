@@ -3121,6 +3121,8 @@ a.desk-day.selected:hover {
 .line-name {
   max-width: 100%;
   font-size: 0.6875rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
@@ -3145,7 +3147,8 @@ a.desk-day.selected:hover {
 }
 
 .habit-row .tile {
-  gap: 0.375rem;
+  justify-content: flex-start;
+  gap: 0.625rem;
   min-height: 5rem;
   padding: 0.625rem 0.875rem;
   border-radius: var(--r-md);
@@ -3170,11 +3173,8 @@ a.desk-day.selected:hover {
 }
 
 .supplements-tile {
-  padding-right: 0 !important;
-}
-
-.supplements-tile .tile-head {
-  padding-right: 0.5rem;
+  justify-content: flex-start;
+  padding-right: 0.625rem !important;
 }
 
 .tile-edit {
@@ -3188,16 +3188,21 @@ a.desk-day.selected:hover {
   font-weight: 700;
 }
 
-/* Una sola fila: si hay muchos, se desliza en lugar de romper el recuadro. */
+/* Se acomodan en filas dentro del recuadro, sin cortarse contra el borde. */
 .supplement-chips {
   display: flex;
-  gap: 0.375rem;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
   width: 100%;
   margin: 0;
-  padding: 0 0.875rem 0 0;
-  overflow-x: auto;
+  padding: 0;
   list-style: none;
-  scrollbar-width: none;
+}
+
+.supplement-chips li {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .supplement-chip {
@@ -3205,14 +3210,17 @@ a.desk-day.selected:hover {
   flex: none;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-  border: 2px dashed var(--line-strong);
+  max-width: 100%;
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  overflow: hidden;
+  border: 1.5px dashed var(--line-strong);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  text-overflow: ellipsis;
   white-space: nowrap;
   transition:
     background-color 0.25s,
@@ -3220,12 +3228,18 @@ a.desk-day.selected:hover {
     transform 0.4s var(--ease-pop);
 }
 
+.supplement-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .supplement-chip:active {
   transform: scale(0.94);
 }
 
 .supplement-chip[aria-pressed='true'] {
-  border: 2px solid var(--accent);
+  border: 1.5px solid var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
