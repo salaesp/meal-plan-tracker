@@ -1,6 +1,6 @@
 /**
  * Dibuja la tarjeta del resumen en un canvas, para compartirla como imagen.
- * La paleta es fija (no sigue el tema): es una imagen que se manda por chat.
+ * La paleta es fija (la del modo oscuro, no sigue el tema): es una imagen que se manda por chat.
  */
 import { formatRange, parseISODate } from '../domain/dates'
 import { cardCopy, GOOD_DAY, type CardCopy, type PeriodSummary } from '../domain/summary'
@@ -12,21 +12,21 @@ const INNER = WIDTH - PAD * 2
 const MIN_HEIGHT = 600
 
 const C = {
-  bg: '#24473d',
-  ink: '#f6f1e9',
-  soft: '#b9d3c9',
-  line: '#3b6457',
-  box: 'rgba(255, 255, 255, 0.07)',
-  done: '#9fd8c3',
-  good: '#6fb9a0',
-  partial: '#a9cbe6',
-  failed: '#f0b277',
-  skipped: '#e39a9a',
-  train: '#f2a7c3',
+  bg: '#0e0d0c',
+  ink: '#f4efe8',
+  soft: '#a8a29a',
+  line: '#2e2b28',
+  box: '#1c1a18',
+  done: '#bcd3a0',
+  good: '#8fb27a',
+  partial: '#e8cf92',
+  failed: '#e5a48d',
+  skipped: '#9c968e',
+  train: '#f4efe8',
 }
 
-const UI = '"Figtree Variable", system-ui, sans-serif'
-const DISPLAY = '"Fraunces Variable", Georgia, serif'
+const UI = '"Inter Variable", system-ui, sans-serif'
+const DISPLAY = '"Bricolage Grotesque Variable", "Inter Variable", system-ui, sans-serif'
 const font = (weight: number, size: number, family = UI) => `${weight} ${size}px ${family}`
 
 type Ctx = CanvasRenderingContext2D
@@ -76,7 +76,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   setSpacing(ctx, '0px')
   y += 22
 
-  ctx.font = font(600, 25, DISPLAY)
+  ctx.font = font(800, 25, DISPLAY)
   ctx.fillStyle = C.ink
   y += lines(ctx, copy.title, PAD, y, INNER, 29) + 16
 
@@ -104,16 +104,16 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     start += sweep
   }
   const number = copy.percent === null ? '–' : String(copy.percent)
-  ctx.font = font(600, 34, DISPLAY)
+  ctx.font = font(800, 34, DISPLAY)
   const numberWidth = ctx.measureText(number).width
-  ctx.font = font(600, 16, DISPLAY)
+  ctx.font = font(800, 16, DISPLAY)
   const signWidth = copy.percent === null ? 0 : ctx.measureText('%').width + 1
   const left = cx - (numberWidth + signWidth) / 2
   ctx.fillStyle = C.ink
-  ctx.font = font(600, 34, DISPLAY)
+  ctx.font = font(800, 34, DISPLAY)
   ctx.fillText(number, left, cy - 18)
   if (signWidth) {
-    ctx.font = font(600, 16, DISPLAY)
+    ctx.font = font(800, 16, DISPLAY)
     ctx.fillText('%', left + numberWidth + 1, cy - 1)
   }
 
@@ -163,7 +163,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     box(ctx, x + 0.5, y + 0.5, countW - 1, countH - 1, 14)
     ctx.stroke()
     ctx.fillStyle = C.ink
-    ctx.font = font(600, 22, DISPLAY)
+    ctx.font = font(800, 22, DISPLAY)
     ctx.fillText(String(value), x + 10, y + 9)
     ctx.fillStyle = color
     ctx.beginPath()
@@ -210,7 +210,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   y += trainingBlock(ctx, summary, copy.training, y) + 20
 
   if (copy.note) {
-    ctx.font = font(500, 15.5, DISPLAY)
+    ctx.font = font(600, 15.5, DISPLAY)
     const noteH = wrap(ctx, copy.note, INNER - 12).length * 21
     ctx.fillStyle = C.done
     ctx.fillRect(PAD, y - 1, 2, noteH)
@@ -428,7 +428,7 @@ function calendar(ctx: Ctx, summary: PeriodSummary, y: number): number {
 async function loadFonts() {
   if (!document.fonts) return
   await Promise.all(
-    [font(600, 25, DISPLAY), font(500, 15.5, DISPLAY), font(400, 12), font(500, 12), font(600, 12), font(700, 12)].map((spec) =>
+    [font(800, 25, DISPLAY), font(600, 15.5, DISPLAY), font(400, 12), font(500, 12), font(600, 12), font(700, 12)].map((spec) =>
       document.fonts.load(spec).catch(() => []),
     ),
   )

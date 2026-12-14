@@ -55,8 +55,8 @@ export default defineConfig({
         description: 'Seguimiento diario del plan nutricional',
         lang: 'es-AR',
         display: 'standalone',
-        theme_color: '#f6f1e9',
-        background_color: '#f6f1e9',
+        theme_color: '#f4f1ec',
+        background_color: '#f4f1ec',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },

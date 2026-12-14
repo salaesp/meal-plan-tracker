@@ -1,10 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MealBadge, PlanOptions, StatusChoices, useSheetDismiss } from '../components/common'
+import { useEffect, useRef, useState } from 'react'
+import { PlanOptions, useSheetDismiss, vibrate } from '../components/common'
 import { Icon } from '../components/icons'
 import { formatDay } from '../domain/dates'
-import { mealTheme } from '../domain/mealTheme'
-import { snackMeals } from '../domain/schedule'
-import { CONTEXT_GROUPS, dayLog, dessertKey, planForDate, setCombined, setItem, toggleContext } from '../domain/tracking'
+import { sectionHint } from '../domain/parsing'
+import { formatTime, orderedMains, snackMeals } from '../domain/schedule'
+import {
+  CONTEXT_GROUPS,
+  dayLog,
+  dessertKey,
+  planForDate,
+  setCombined,
+  setItem,
+  STATUSES,
+  statusInfo,
+  toggleContext,
+} from '../domain/tracking'
 import type { AppData, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
 
@@ -17,11 +27,17 @@ interface Props {
   onClose: () => void
 }
 
+/**
+ * Detalle de una comida a pantalla completa. Las cuatro respuestas van en grande: al elegir una,
+ * la pantalla entera toma su color (verde, amarillo, naranja o gris). Debajo, el postre; el plan,
+ * el contexto y la nota quedan en el cajón de abajo.
+ */
 export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useSheetDismiss(panel, onClose)
+  const [drawer, setDrawer] = useState(false)
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
@@ -45,66 +61,100 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
 
   const log = dayLog(data, date)
   const entry = log.items[meal.id]
+  const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
   const otherSnacks = snackMeals(plan).length - 1
+  const timed = orderedMains(plan, data.settings?.mealTimes).find((item) => item.meal.id === meal.id)
+  const status = entry?.status
+  const dessertHint = (meal.dessert ?? []).map(sectionHint).filter(Boolean).join(' + ').toLowerCase()
+  const choose = (key: string, value: Status) => {
+    vibrate()
+    onMark(key, value)
+  }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop meal-backdrop" onClick={onClose}>
       <div
         ref={panel}
-        className="sheet"
+        className={`meal-screen${status ? ` is-${status}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={`sheet-band theme-${mealTheme(meal)}`}>
-          <div className="sheet-handle" aria-hidden="true" />
-          <header className="sheet-header">
-            <MealBadge theme={mealTheme(meal)} />
-            <div>
-              <h2 id="sheet-title">{meal.name}</h2>
-              <small>{formatDay(date)}</small>
-            </div>
-            <button type="button" className="icon-button" aria-label="Cerrar" onClick={onClose}>
-              <Icon name="close" />
+        <header className="meal-screen-head">
+          <button type="button" className="round-button" aria-label="Cerrar" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+          <div>
+            <h2 id="sheet-title">{meal.name}</h2>
+            <small>
+              {formatDay(date)}
+              {timed ? ` · ${formatTime(timed.hour)}` : ''}
+            </small>
+          </div>
+        </header>
+
+        <div className="meal-options" role="group" aria-label={`Cómo fue ${meal.name.toLowerCase()}`}>
+          {STATUSES.map((option, index) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`meal-option choice-${option.value}`}
+              aria-pressed={status === option.value}
+              style={{ animationDelay: `${80 + index * 60}ms` }}
+              onClick={() => choose(meal.id, option.value)}
+            >
+              <span className="meal-option-label">{option.label}</span>
+              <span className="meal-option-icon" aria-hidden="true">
+                <Icon name={option.value} size={26} />
+              </span>
             </button>
-          </header>
+          ))}
         </div>
 
-        <section className="sheet-section" aria-labelledby="sheet-status">
-          <h3 id="sheet-status" className="sheet-label">
-            Cómo fue
-          </h3>
-          <div className="sheet-card">
-            <StatusRow
-              label={meal.name}
-              noteLabel={`Nota de ${meal.name.toLowerCase()}`}
-              note={entry?.note ?? ''}
-              onNote={(note) => update((current) => setItem(current, date, meal.id, { note }))}
-            >
-              <StatusChoices
-                variant="grid"
-                label={`Cómo fue ${meal.name}`}
-                value={entry?.status}
-                onSelect={(s) => onMark(meal.id, s)}
-              />
-            </StatusRow>
-            {meal.dessert && (
-              <StatusRow
-                label="Postre"
-                noteLabel="Nota del postre"
-                note={log.items[dessertKey(meal.id)]?.note ?? ''}
-                onNote={(note) => update((current) => setItem(current, date, dessertKey(meal.id), { note }))}
-              >
-                <StatusChoices
-                  variant="compact"
-                  label="Cómo fue el postre"
-                  value={log.items[dessertKey(meal.id)]?.status}
-                  onSelect={(s) => onMark(dessertKey(meal.id), s)}
-                />
-              </StatusRow>
-            )}
+        {meal.dessert && (
+          <div className="meal-dessert" role="group" aria-label="Cómo fue el postre">
+            <span className="meal-dessert-label">
+              <b>Postre</b>
+              {dessertHint && <span> · {dessertHint}</span>}
+            </span>
+            <span className="meal-dessert-choices">
+              {STATUSES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`dessert-choice choice-${option.value}`}
+                  aria-pressed={dessertEntry?.status === option.value}
+                  aria-label={`Postre: ${option.label.toLowerCase()}`}
+                  onClick={() => choose(dessertKey(meal.id), option.value)}
+                >
+                  <Icon name={option.value} size={18} />
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
+
+        <div className="meal-drawer-space" aria-hidden="true" />
+
+        <section className={`meal-drawer${drawer ? ' is-open' : ''}`} data-no-dismiss aria-label="Tu plan, contexto y nota">
+          <button type="button" className="meal-drawer-toggle" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+            <span>
+              Tu plan, contexto y nota
+              {(entry?.note?.trim() || dessertEntry?.note?.trim()) && (
+                <>
+                  <Icon name="note" size={16} />
+                  <span className="sr-only"> (con nota)</span>
+                </>
+              )}
+            </span>
+            <Icon name="right" size={20} />
+          </button>
+          <div className="meal-drawer-body" inert={!drawer}>
+            <h3 className="drawer-label">Opciones del plan</h3>
+            <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
+
             {meal.kind === 'snack' && otherSnacks > 0 && (
               <label className="check">
                 <input
@@ -115,18 +165,14 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
                 La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
               </label>
             )}
-          </div>
-        </section>
 
-        <section className="sheet-section" aria-labelledby="sheet-context">
-          <h3 id="sheet-context" className="sheet-label">
-            Contexto <small>opcional</small>
-          </h3>
-          <div className="sheet-card context-card">
+            <h3 className="drawer-label">
+              Contexto <small>opcional</small>
+            </h3>
             {CONTEXT_GROUPS.map((group) => (
-              <div className="context-row" role="group" aria-label={group.label} key={group.id}>
+              <div className="drawer-context" role="group" aria-label={group.label} key={group.id}>
                 <span>{group.label}</span>
-                <div className="segmented">
+                <span className="drawer-chips">
                   {group.options.map((option) => (
                     <button
                       key={option}
@@ -137,78 +183,38 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
                       {option}
                     </button>
                   ))}
-                </div>
+                </span>
               </div>
             ))}
+
+            <h3 className="drawer-label">Nota</h3>
+            <textarea
+              value={entry?.note ?? ''}
+              onChange={(event) => update((current) => setItem(current, date, meal.id, { note: event.target.value }))}
+              placeholder="Algo para recordar…"
+              aria-label={`Nota de ${meal.name.toLowerCase()}`}
+              rows={2}
+              maxLength={500}
+            />
+            {meal.dessert && (
+              <textarea
+                value={dessertEntry?.note ?? ''}
+                onChange={(event) =>
+                  update((current) => setItem(current, date, dessertKey(meal.id), { note: event.target.value }))
+                }
+                placeholder="Nota del postre…"
+                aria-label="Nota del postre"
+                rows={1}
+                maxLength={500}
+              />
+            )}
           </div>
         </section>
 
-        <section className="sheet-section" aria-labelledby="sheet-plan">
-          <h3 id="sheet-plan" className="sheet-label">
-            Opciones del plan
-          </h3>
-          <div className="sheet-card plan-card">
-            <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
-          </div>
-        </section>
-
-        <div className="sheet-footer">
-          <button type="button" className="button block" onClick={onClose}>
-            <Icon name="done" size={18} />
-            Listo
-          </button>
-        </div>
+        <p className="sr-only" aria-live="polite">
+          {status ? `${meal.name}: ${statusInfo(status).label.toLowerCase()}` : ''}
+        </p>
       </div>
-    </div>
-  )
-}
-
-/** Fila de estado con su nota: la caja aparece al tocar "Nota" o si ya hay texto. */
-function StatusRow(props: {
-  label: string
-  noteLabel: string
-  note: string
-  onNote: (note: string) => void
-  children: ReactNode
-}) {
-  const [open, setOpen] = useState(() => props.note.trim() !== '')
-  const field = useRef<HTMLTextAreaElement>(null)
-  const hasNote = props.note.trim() !== ''
-
-  return (
-    <div className="status-row">
-      <div className="status-row-head">
-        <span className="sheet-row-label">{props.label}</span>
-        <button
-          type="button"
-          className={hasNote ? 'note-toggle has-note' : 'note-toggle'}
-          aria-expanded={open}
-          aria-label={open ? `Ocultar ${props.noteLabel.toLowerCase()}` : `Agregar ${props.noteLabel.toLowerCase()}`}
-          onClick={() => {
-            if (open && hasNote) {
-              field.current?.focus()
-              return
-            }
-            setOpen(!open)
-            if (!open) requestAnimationFrame(() => field.current?.focus())
-          }}
-        >
-          <Icon name="note" size={16} />
-          Nota
-        </button>
-      </div>
-      {props.children}
-      {open && (
-        <textarea
-          ref={field}
-          value={props.note}
-          onChange={(event) => props.onNote(event.target.value)}
-          placeholder="Algo para recordar…"
-          aria-label={props.noteLabel}
-          rows={1}
-          maxLength={500}
-        />
-      )}
     </div>
   )
 }

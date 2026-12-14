@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Account } from './auth/AuthGate'
 import { DESKTOP_QUERY, Toast, useMediaQuery, type Notify, type ToastMessage } from './components/common'
 import { Avatar } from './components/Avatar'
-import { Icon, type IconName } from './components/icons'
 import { isISODate, toISODate, weekDates } from './domain/dates'
 import { activatePlan } from './domain/tracking'
 import type { AppData } from './domain/types'
@@ -43,10 +42,10 @@ function useToday() {
   return today
 }
 
-const TABS: { id: string; href: string; label: string; icon: IconName }[] = [
-  { id: 'hoy', href: '#/', label: 'Hoy', icon: 'today' },
-  { id: 'semana', href: '#/semana', label: 'Semana', icon: 'week' },
-  { id: 'plan', href: '#/plan', label: 'Plan', icon: 'plan' },
+const TABS: { id: string; href: string; label: string }[] = [
+  { id: 'hoy', href: '#/', label: 'Hoy' },
+  { id: 'semana', href: '#/semana', label: 'Semana' },
+  { id: 'plan', href: '#/plan', label: 'Plan' },
 ]
 
 export function App({ account }: { account: Account }) {
@@ -148,7 +147,7 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
   let tab = 'hoy'
   if (route === 'semana') {
     tab = 'semana'
-    screen = <WeekScreen key={date} data={data} date={date} today={today} />
+    screen = <WeekScreen key={date} data={data} date={date} today={today} onShare={() => setSharing(true)} />
   } else if (route === 'plan' || route === 'revisar') {
     tab = 'plan'
     screen =
@@ -255,9 +254,6 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
       <nav className="tabs" aria-label="Secciones">
         {TABS.map((entry) => (
           <a key={entry.id} href={entry.href} aria-current={tab === entry.id ? 'page' : undefined}>
-            <span className="tab-icon">
-              <Icon name={entry.icon} size={22} />
-            </span>
             {entry.label}
           </a>
         ))}

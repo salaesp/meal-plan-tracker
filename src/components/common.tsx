@@ -386,63 +386,6 @@ export function PlanOptions({ sections }: { sections: Section[] }) {
   )
 }
 
-export function DateNav(props: {
-  eyebrow: ReactNode
-  title: string
-  previous: string
-  next: string | null
-  unit: string
-  /** Avisa antes de navegar con las flechas (para animar el cambio en esa dirección). */
-  onNavigate?: (direction: DayDirection) => void
-  /** Acciones de la pantalla (menú, compartir), antes de las flechas. */
-  actions?: ReactNode
-}) {
-  return (
-    <header className="date-nav">
-      <div>
-        <p>{props.eyebrow}</p>
-        <h1>{props.title}</h1>
-      </div>
-      <div className="date-nav-buttons">
-        {props.actions}
-        <a
-          className="icon-button"
-          href={props.previous}
-          aria-label={`${props.unit} anterior`}
-          onClick={() => props.onNavigate?.('previous')}
-        >
-          <Icon name="left" />
-        </a>
-        {props.next ? (
-          <a
-            className="icon-button"
-            href={props.next}
-            aria-label={`${props.unit} siguiente`}
-            onClick={() => props.onNavigate?.('next')}
-          >
-            <Icon name="right" />
-          </a>
-        ) : (
-          <span className="icon-button disabled" aria-hidden="true">
-            <Icon name="right" />
-          </span>
-        )}
-      </div>
-    </header>
-  )
-}
-
-/** Aro chico de avance (registradas sobre el total). */
-export function ProgressRing({ value }: { value: number }) {
-  const length = 2 * Math.PI * 7
-  return (
-    <svg className="progress-ring" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
-      <circle cx="9" cy="9" r="7" />
-      <circle cx="9" cy="9" r="7" strokeDasharray={`${length * value} ${length}`} transform="rotate(-90 9 9)" />
-    </svg>
-  )
-}
-
 export function MealBadge({ theme, className = '' }: { theme: MealTheme; className?: string }) {
   return (
     <span className={`meal-badge ${className}`}>
@@ -534,7 +477,8 @@ export function useSheetDismiss<T extends HTMLElement>(ref: RefObject<T | null>,
       const touch = event.touches[0]
       const target = event.target as HTMLElement
       if (leaving || !touch || event.touches.length !== 1) return
-      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Ni desde un campo de texto ni desde un cajón con su propio scroll (`data-no-dismiss`).
+      if (target.closest('input, textarea, select, [contenteditable="true"], [data-no-dismiss]')) return
       if (sheet.scrollTop > 0) return
       if (sheet.getBoundingClientRect().bottom < window.innerHeight - 2) return
       gesture = {

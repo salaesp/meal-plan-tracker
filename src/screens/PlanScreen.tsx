@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Account } from '../auth/AuthGate'
-import { MealBadge, SectionList } from '../components/common'
+import { SectionList } from '../components/common'
+import { Icon } from '../components/icons'
 import { ImportForm } from '../components/ImportForm'
 import { MealTimesFields } from '../components/MealTimesFields'
-import { mealTheme } from '../domain/mealTheme'
+import { formatTime, orderedMains } from '../domain/schedule'
 import { activatePlan, activePlanId, deletePlan, otherPlans, setMealTime } from '../domain/tracking'
 import type { AppData } from '../domain/types'
 import type { Update } from '../store/useAppData'
@@ -28,6 +29,8 @@ export function PlanScreen({ account, data, update, today, importer }: Props) {
   // Cargar un plan nuevo es ocasional: queda plegado salvo que haya una carga en curso o un error.
   const [importOpen] = useState(() => importer.startedAt !== null || Boolean(importer.error) || importer.expired)
 
+  const hours = new Map(orderedMains(active, data.settings?.mealTimes).map((entry) => [entry.meal.id, entry.hour]))
+
   const edit = () => {
     if (importer.draft?.sourceText && !window.confirm('Tenés un plan sin revisar. ¿Descartarlo y editar el actual?')) return
     importer.setDraft({ plan: active, sourceText: '' })
@@ -36,29 +39,34 @@ export function PlanScreen({ account, data, update, today, importer }: Props) {
 
   return (
     <>
-      <header className="date-nav plan-head">
+      <header className="screen-head">
         <div>
-          <p>Plan</p>
-          <h1>{active.name}</h1>
+          <p className="screen-kicker">{active.name}</p>
+          <h1>Plan</h1>
         </div>
-        <button type="button" className="link" onClick={edit}>
+        <button type="button" className="pill-button small" onClick={edit}>
           Editar
         </button>
       </header>
 
-      <div className="meal-cards">
-        {active.meals.map((meal) => (
-          <details className={`meal-card theme-${mealTheme(meal)}`} key={meal.id}>
-            <summary>
-              <MealBadge theme={mealTheme(meal)} />
-              {meal.name}
-            </summary>
-            <div className="meal-card-body">
-              <SectionList sections={meal.sections} />
-              {meal.dessert && <SectionList sections={meal.dessert} />}
-            </div>
-          </details>
-        ))}
+      {/* Sin color por comida: el color queda solo para lo que elegiste al cargar. */}
+      <div className="plan-meals">
+        {active.meals.map((meal) => {
+          const hour = hours.get(meal.id)
+          return (
+            <details className="plan-meal" key={meal.id}>
+              <summary>
+                <span className="plan-meal-name">{meal.name}</span>
+                <span className="plan-meal-time">{hour === undefined ? 'Libre' : formatTime(hour)}</span>
+                <Icon name="right" size={18} />
+              </summary>
+              <div className="plan-meal-body">
+                <SectionList sections={meal.sections} />
+                {meal.dessert && <SectionList sections={meal.dessert} />}
+              </div>
+            </details>
+          )
+        })}
       </div>
 
       {/* Lo que se consulta de vez en cuando, en una sola tarjeta de filas plegables. */}
