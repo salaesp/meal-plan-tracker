@@ -147,12 +147,12 @@ export interface CardCopy {
 export function cardCopy(summary: PeriodSummary, range: string): CardCopy {
   const length = summary.dates.length
   const span = summary.training.singleWeek && length >= 5 ? 'Mi semana' : length >= 28 && length <= 31 ? 'Mi mes' : `Mis ${length} días`
-  const title = summary.score.marked ? `${summary.goodDays} de ${length} días bien encaminados` : 'Sin registros en este período'
+  const title = summary.score.logged ? `${summary.goodDays} de ${length} días bien encaminados` : 'Sin registros en este período'
   const note = summary.hardest
     ? `Lo que más se alejó del plan: ${summary.hardest.toLowerCase()}${summary.weekendWorse ? ', sobre todo el fin de semana' : ''}.`
     : summary.onlyAddedOff
       ? ONLY_ADDED_NOTE
-      : summary.score.marked
+      : summary.score.ratio === 1
         ? 'Todo lo registrado fue como el plan.'
         : ''
   return {

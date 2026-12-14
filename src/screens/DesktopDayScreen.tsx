@@ -138,7 +138,7 @@ export function DesktopDayScreen({ data, update, date, today, openMealId, notify
             <div>
               <p className="eyebrow muted">
                 {isToday ? 'Hoy · ' : ''}
-                {longWeekday(date)} · {score.marked} de {score.total} registradas
+                {longWeekday(date)} · {score.logged} de {score.total} registradas
               </p>
               <h1 id="desk-day-title">{dayAndMonth(date)}</h1>
             </div>
@@ -230,7 +230,7 @@ function WeekDay(props: { data: AppData; day: string; today: string; selected: b
       href={`#/dia/${day}`}
       onClick={selected ? undefined : props.onPick}
       aria-current={selected ? 'date' : undefined}
-      aria-label={`${formatDay(day)}: ${score.marked} de ${score.total} registradas`}
+      aria-label={`${formatDay(day)}: ${score.logged} de ${score.total} registradas`}
     >
       {label}
       <span className="mini-dots" aria-hidden="true">

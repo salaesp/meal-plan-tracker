@@ -111,7 +111,7 @@ export function WeekScreen({ data, date, today }: { data: AppData; date: string;
                       </td>
                     )
                   })}
-                  <td className="count">{score?.marked ? `${score.counts.done}/${score.marked}` : '—'}</td>
+                  <td className="count">{score?.logged ? `${score.counts.done}/${score.logged}` : '—'}</td>
                 </tr>
               )
             })}

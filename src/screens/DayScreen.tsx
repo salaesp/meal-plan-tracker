@@ -260,7 +260,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
-        {showHint && score.marked < score.total && (
+        {showHint && score.logged < score.total && (
           <div className="banner has-close status-legend">
             <span className="sr-only">Cómo se marca: </span>
             <ul>
@@ -277,7 +277,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           </div>
         )}
 
-        {!focus && isToday && score.marked > 0 && <p className="done-message">Registraste todas las comidas de hoy.</p>}
+        {!focus && isToday && score.logged > 0 && <p className="done-message">Registraste todas las comidas de hoy.</p>}
 
         <h2 className="sr-only">{isToday ? 'Tu día' : 'Comidas'}</h2>
         <ul className="meal-cards">
@@ -899,7 +899,7 @@ export function CopyDaySheet(props: { data: AppData; date: string; onPick: (from
                 <button type="button" className="copy-day" onClick={() => props.onPick(day)}>
                   <strong>{formatDay(day)}</strong>
                   <small>
-                    {score.marked} de {score.total} registradas
+                    {score.logged} de {score.total} registradas
                   </small>
                 </button>
               </li>

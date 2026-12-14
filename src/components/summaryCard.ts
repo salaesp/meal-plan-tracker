@@ -21,6 +21,7 @@ const C = {
   good: '#6fb9a0',
   partial: '#a9cbe6',
   failed: '#f0b277',
+  skipped: '#e39a9a',
   train: '#f2a7c3',
 }
 
@@ -92,9 +93,10 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     [score.counts.done, C.done],
     [score.counts.partial, C.partial],
     [score.counts.failed, C.failed],
+    [score.counts.skipped, C.skipped],
   ] as const) {
     if (!count) continue
-    const sweep = (count / score.marked) * Math.PI * 2
+    const sweep = (count / score.logged) * Math.PI * 2
     ctx.strokeStyle = color
     ctx.beginPath()
     ctx.arc(cx, cy, 46, start + 0.02, start + sweep - 0.02)
@@ -122,7 +124,7 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   ctx.font = font(400, 13.5)
   const detail = [
     ...wrap(ctx, 'Lo parecido cuenta la mitad', textW),
-    ...wrap(ctx, `${score.marked} de ${score.total} comidas registradas`, textW),
+    ...wrap(ctx, `${score.logged} de ${score.total} comidas registradas`, textW),
     ...(score.counts.skipped ? wrap(ctx, `${score.counts.skipped} sin comer`, textW) : []),
   ]
   let ty = cy - (strong.length * 21 + 4 + detail.length * 18) / 2
@@ -314,11 +316,11 @@ function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
   summary.days.forEach(({ date, score }, index) => {
     const x = PAD + index * (w + gap)
     if (score.total) {
-      const full = (score.marked / score.total) * area
+      const full = (score.logged / score.total) * area
       ctx.fillStyle = C.line
       box(ctx, x, y + area - Math.max(full, 6), w, Math.max(full, 6), [7, 7, 3, 3])
       ctx.fill()
-      if (score.marked) {
+      if (score.logged) {
         ctx.save()
         box(ctx, x, y + area - full, w, full, [7, 7, 3, 3])
         ctx.clip()
@@ -327,8 +329,9 @@ function dayBars(ctx: Ctx, summary: PeriodSummary, y: number): number {
           [score.counts.done, C.done],
           [score.counts.partial, C.partial],
           [score.counts.failed, C.failed],
+          [score.counts.skipped, C.skipped],
         ] as const) {
-          const h = (n / score.marked) * full
+          const h = (n / score.logged) * full
           ctx.fillStyle = color
           ctx.fillRect(x, bottom - h, w, h)
           bottom -= h

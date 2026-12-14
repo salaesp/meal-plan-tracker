@@ -253,7 +253,7 @@ describe('registro diario', () => {
   it('lo que queda vacío no cuenta para el cumplimiento', () => {
     let data = toggleStatus(initialData(), date, 'desayuno', 'done')
     data = toggleStatus(data, date, 'almuerzo', 'partial')
-    expect(dayScore(data, date)).toMatchObject({ marked: 2, total: 8, points: 1.5, ratio: 0.75 })
+    expect(dayScore(data, date)).toMatchObject({ logged: 2, total: 8, points: 1.5, ratio: 0.75 })
   })
 
   it('copia un día a otro y se puede deshacer', () => {
@@ -346,7 +346,7 @@ describe('comidas agregadas', () => {
     let data = toggleStatus(initialData(), date, 'desayuno', 'done')
     data = addMeal(data, date, 'x1', { name: '  Helado ', time: '16:30', status: 'failed' })
     expect(data.days[date]?.added).toEqual([{ id: 'x1', name: 'Helado', time: '16:30' }])
-    expect(dayScore(data, date)).toMatchObject({ marked: 2, total: 9, points: 1, ratio: 0.5 })
+    expect(dayScore(data, date)).toMatchObject({ logged: 2, total: 9, points: 1, ratio: 0.5 })
     expect(dayScore(data, addDays(date, 1)).total).toBe(8)
   })
 
@@ -384,7 +384,7 @@ describe('comidas agregadas', () => {
     const rows = weekRows(data, weekDates(date))
     const added = rows.find((row) => row.isAdded)!
     expect(added.label).toBe('Comidas agregadas')
-    expect(added.score).toMatchObject({ marked: 2, total: 2, points: 1 })
+    expect(added.score).toMatchObject({ logged: 2, total: 2, points: 1 })
     const summary = weekSummary(data, weekDates(date), date)
     expect(summary).toContain('Registradas: 3 de')
     expect(summary).toContain('Agregada: Helado: comí otra cosa')
@@ -397,7 +397,7 @@ describe('comidas agregadas', () => {
     expect(parseData(JSON.stringify(data))?.days[date]?.added).toEqual([{ id: 'x1', name: 'Helado' }])
     const copied = copyDay(data, date, addDays(date, 1))
     expect(copied.days[addDays(date, 1)]?.added).toEqual([{ id: 'x1', name: 'Helado' }])
-    expect(dayScore(copied, addDays(date, 1)).marked).toBe(1)
+    expect(dayScore(copied, addDays(date, 1)).logged).toBe(1)
 
     vi.useFakeTimers({ now: 1000 })
     const base = toggleStatus(initialData(), date, 'cena', 'done')
@@ -626,8 +626,8 @@ describe('no la comí', () => {
     return data
   }
 
-  it('queda registrada pero no suma ni resta al cumplimiento', () => {
-    expect(dayScore(withSkippedDessert(), date)).toMatchObject({ marked: 1, logged: 2, ratio: 1 })
+  it('queda registrada y cuenta como fuera del plan', () => {
+    expect(dayScore(withSkippedDessert(), date)).toMatchObject({ logged: 2, points: 1, ratio: 0.5 })
     expect(dayScore(withSkippedDessert(), date).counts.skipped).toBe(1)
   })
 
@@ -649,13 +649,20 @@ describe('no la comí', () => {
     expect(summary).toContain('Postre (Almuerzo): no la comí')
   })
 
-  it('una fila donde casi todo se salteó no se señala como lo que más se alejó', () => {
+  it('una fila que se saltea seguido es lo que más se alejó del plan', () => {
     let data = initialData()
     for (const day of ['2026-11-23', '2026-11-24', '2026-11-25']) {
       data = toggleStatus(data, day, dessertKey('almuerzo'), 'skipped')
       data = toggleStatus(data, day, 'cena', 'done')
     }
-    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Todo lo registrado fue como el plan.')
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBe('Lo que más se alejó del plan esta semana: postre (almuerzo).')
+  })
+
+  it('una sola comida salteada no deja decir que todo fue como el plan', () => {
+    let data = initialData()
+    for (const day of ['2026-11-23', '2026-11-24']) data = toggleStatus(data, day, 'cena', 'done')
+    data = toggleStatus(data, '2026-11-23', 'almuerzo', 'skipped')
+    expect(weekInsight(weekRows(data, weekDates(date)))).toBeNull()
   })
 })
 

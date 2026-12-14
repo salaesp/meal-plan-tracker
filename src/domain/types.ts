@@ -1,6 +1,6 @@
 /**
- * Sin estado = todavía sin registrar. `skipped` es "no la comí": queda registrada,
- * pero no suma ni resta al cumplimiento.
+ * Sin estado = todavía sin registrar. `skipped` es "no la comí": queda registrada
+ * y cuenta para el cumplimiento sin sumar puntos, como "comí otra cosa".
  */
 export type Status = 'done' | 'partial' | 'failed' | 'skipped'
 

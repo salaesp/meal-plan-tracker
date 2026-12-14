@@ -339,9 +339,10 @@ export function deletePlan(data: AppData, planId: string): AppData {
 
 export interface Score {
   total: number
-  /** Comidas que cuentan para el cumplimiento (sin las que no se comieron). */
-  marked: number
-  /** Comidas con algún estado, incluidas las que no se comieron. */
+  /**
+   * Comidas con algún estado. Todas cuentan para el cumplimiento, también las que no
+   * se comieron: el plan pide esas comidas, saltearlas es alejarse del plan.
+   */
   logged: number
   counts: Record<Status, number>
   points: number
@@ -350,9 +351,9 @@ export interface Score {
 }
 
 function toScore(counts: Record<Status, number>, total: number): Score {
-  const marked = counts.done + counts.partial + counts.failed
+  const logged = counts.done + counts.partial + counts.failed + counts.skipped
   const points = counts.done + counts.partial * 0.5
-  return { total, marked, logged: marked + counts.skipped, counts, points, ratio: marked ? points / marked : null }
+  return { total, logged, counts, points, ratio: logged ? points / logged : null }
 }
 
 const emptyCounts = (): Record<Status, number> => ({ done: 0, partial: 0, failed: 0, skipped: 0 })
@@ -457,7 +458,7 @@ const offPlan = (row: WeekRow) => row.score.ratio !== null && row.score.ratio < 
  */
 export function planDeviation(rows: WeekRow[]): { hardest: WeekRow | null; onlyAdded: boolean } {
   const planRows = rows.filter((row) => !row.isAdded)
-  const scored = planRows.filter((row) => row.score.marked >= 2 && offPlan(row))
+  const scored = planRows.filter((row) => row.score.logged >= 2 && offPlan(row))
   const hardest = scored.length ? scored.reduce((a, b) => (b.score.ratio! < a.score.ratio! ? b : a)) : null
   const added = rows.find((row) => row.isAdded)
   return { hardest, onlyAdded: !planRows.some(offPlan) && Boolean(added && offPlan(added)) }
@@ -470,7 +471,8 @@ export function weekInsight(rows: WeekRow[]): string | null {
   const { hardest, onlyAdded } = planDeviation(rows)
   if (hardest) return `Lo que más se alejó del plan esta semana: ${hardest.label.toLowerCase()}.`
   if (onlyAdded) return ONLY_ADDED_NOTE
-  return rows.some((row) => !row.isAdded && row.score.marked >= 2) ? 'Todo lo registrado fue como el plan.' : null
+  const planRows = rows.filter((row) => !row.isAdded)
+  return planRows.some((row) => row.score.logged >= 2) && !planRows.some(offPlan) ? 'Todo lo registrado fue como el plan.' : null
 }
 
 export function countsText(score: Score): string {

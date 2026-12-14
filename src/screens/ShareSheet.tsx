@@ -51,7 +51,7 @@ export function ShareSheet({ data, week, today, notify, onClose }: Props) {
   )
   const rangeDays = daysBetween(from, to)
   const summary = useMemo(() => periodSummary(data, from, to), [data, from, to])
-  const empty = summary.score.marked === 0
+  const empty = summary.score.logged === 0
 
   useEffect(() => {
     let cancelled = false
