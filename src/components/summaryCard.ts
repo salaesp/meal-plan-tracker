@@ -232,6 +232,23 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     })
     y += habitH + 8
   }
+  if (summary.water?.stats) {
+    const { avgMl, minMl, maxMl } = summary.water.stats
+    const fmt = (ml: number) => (Math.round(ml / 10) / 100).toLocaleString('es-AR')
+    const value = `${fmt(avgMl)} L`
+    ctx.font = font(600, 16)
+    const valueW = ctx.measureText(value).width
+    ctx.fillStyle = C.box
+    box(ctx, PAD, y, INNER, 54, 12)
+    ctx.fill()
+    ctx.fillStyle = C.ink
+    ctx.fillText(value, PAD + 10, y + 9)
+    ctx.fillStyle = C.soft
+    ctx.font = font(400, 12)
+    ctx.fillText('de agua por día, en promedio', PAD + 10 + valueW + 8, y + 12)
+    ctx.fillText(`Mínimo ${fmt(minMl)} L · máximo ${fmt(maxMl)} L`, PAD + 10, y + 31)
+    y += 54 + 8
+  }
   y += trainingBlock(ctx, summary, copy.training, y) + 20
 
   if (copy.note) {

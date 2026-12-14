@@ -482,6 +482,38 @@ export function countsText(score: Score): string {
   return parts.join(', ') || 'sin registro'
 }
 
+export interface WaterStats {
+  /** Días con algo registrado y objetivo de agua en el plan (los que entran en el promedio). */
+  days: number
+  avgMl: number
+  minMl: number
+  maxMl: number
+}
+
+/**
+ * Promedio, mínimo y máximo de agua por día. Un día sin nada cargado no cuenta (no es "0 L"),
+ * pero uno con comidas marcadas y sin agua sí. `null` si no hay ningún día para medir.
+ */
+export function waterStats(data: AppData, dates: string[]): WaterStats | null {
+  const amounts = dates
+    .filter((date) => planForDate(data, date).waterLiters > 0 && hasLogged(data.days[date]))
+    .map((date) => data.days[date]!.waterMl)
+  if (!amounts.length) return null
+  return {
+    days: amounts.length,
+    avgMl: amounts.reduce((sum, ml) => sum + ml, 0) / amounts.length,
+    minMl: Math.min(...amounts),
+    maxMl: Math.max(...amounts),
+  }
+}
+
+const liters = (ml: number) => (Math.round(ml / 10) / 100).toLocaleString('es-AR')
+
+/** "promedio 1,8 L por día (mín 1,2 L, máx 2,6 L)" */
+export function waterStatsText(stats: WaterStats): string {
+  return `promedio ${liters(stats.avgMl)} L por día (mín ${liters(stats.minMl)} L, máx ${liters(stats.maxMl)} L)`
+}
+
 /** Texto plano para la nutricionista. Solo incluye hasta `today`. */
 export function weekSummary(data: AppData, dates: string[], today: string): string {
   const past = dates.filter((date) => date <= today)
@@ -496,6 +528,10 @@ export function weekSummary(data: AppData, dates: string[], today: string): stri
     lines.push(`Cumplimiento de lo registrado: ${Math.round(total.ratio * 100)}%`)
   }
   lines.push('', 'Por comida', ...rows.map((row) => `${row.label}: ${countsText(row.score)}`))
+  const water = waterStats(data, past)
+  if (water) {
+    lines.push('', `Agua: ${waterStatsText(water)} · ${water.days} ${water.days === 1 ? 'día registrado' : 'días registrados'}`)
+  }
 
   const details: string[] = []
   for (const date of past) {

@@ -1,6 +1,17 @@
 /** Resumen de un período (una semana, un mes, lo que sea) para compartir con la nutricionista. */
 import { addDays, parseISODate } from './dates'
-import { ONLY_ADDED_NOTE, planDeviation, planForDate, scoreEntries, supplementsFor, weekRows, weekScore, type Score } from './tracking'
+import {
+  ONLY_ADDED_NOTE,
+  planDeviation,
+  planForDate,
+  scoreEntries,
+  supplementsFor,
+  waterStats,
+  weekRows,
+  weekScore,
+  type Score,
+  type WaterStats,
+} from './tracking'
 import type { AppData } from './types'
 
 /** Un día cuenta como "bien encaminado" desde este cumplimiento. */
@@ -33,7 +44,7 @@ export interface PeriodSummary {
   onlyAddedOff: boolean
   /** El fin de semana costó bastante más que entre semana. */
   weekendWorse: boolean
-  water: { met: number; days: number; liters: number } | null
+  water: { met: number; days: number; liters: number; stats: WaterStats | null } | null
   supplements: { complete: number; days: number } | null
   training: TrainingSummary
   planName: string
@@ -114,6 +125,7 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
         days: waterDays.length,
         met: waterDays.filter((date) => (data.days[date]?.waterMl ?? 0) >= planForDate(data, date).waterLiters * 1000).length,
         liters: planForDate(data, to).waterLiters,
+        stats: waterStats(data, dates),
       }
     : null
 

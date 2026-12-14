@@ -3,7 +3,7 @@ import { seedPlan } from '../src/data/seedPlan'
 import { addDays } from '../src/domain/dates'
 import { mergeData } from '../src/domain/merge'
 import { cardCopy, periodDates, periodSummary, trainingCopy, weekTraining } from '../src/domain/summary'
-import { addMeal, checklist, setItem, setTrainingGoal, toggleTrained } from '../src/domain/tracking'
+import { addMeal, changeWater, checklist, setItem, setTrainingGoal, toggleTrained, waterStats, weekSummary } from '../src/domain/tracking'
 import type { AppData } from '../src/domain/types'
 import { initialData, parseData } from '../src/store/storage'
 
@@ -115,5 +115,31 @@ describe('resumen del período', () => {
     const copy = cardCopy(periodSummary(base(), MONDAY, addDays(MONDAY, 29)), '')
     expect(copy.title).toBe('Sin registros en este período')
     expect(copy.percent).toBeNull()
+  })
+})
+
+describe('agua del período', () => {
+  it('promedia, con mínimo y máximo, solo los días con algo registrado', () => {
+    let data = base()
+    data = changeWater(data, MONDAY, 1500)
+    data = changeWater(data, addDays(MONDAY, 1), 2500)
+    // Comida marcada y sin agua: cuenta como 0 L.
+    data = toggleTrained(data, addDays(MONDAY, 2))
+    // addDays(MONDAY, 3) no tiene nada cargado: no entra.
+    const stats = waterStats(data, periodDates(MONDAY, addDays(MONDAY, 3)))
+    expect(stats).toEqual({ days: 3, avgMl: 4000 / 3, minMl: 0, maxMl: 2500 })
+    expect(periodSummary(data, MONDAY, addDays(MONDAY, 3)).water?.stats).toEqual(stats)
+  })
+
+  it('sin días registrados no hay estadística', () => {
+    expect(waterStats(base(), [MONDAY])).toBeNull()
+  })
+
+  it('va en el texto para la nutricionista', () => {
+    let data = changeWater(base(), MONDAY, 1500)
+    data = changeWater(data, addDays(MONDAY, 1), 2500)
+    expect(weekSummary(data, periodDates(MONDAY, addDays(MONDAY, 1)), addDays(MONDAY, 1))).toContain(
+      'Agua: promedio 2 L por día (mín 1,5 L, máx 2,5 L) · 2 días registrados',
+    )
   })
 })
