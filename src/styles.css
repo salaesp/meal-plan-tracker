@@ -4562,3 +4562,104 @@ a.desk-day.selected:hover {
     transition: none;
   }
 }
+
+/* Postre de la comida de ahora: fila chica debajo de los estados de la comida. */
+.now-dessert {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.now-dessert-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.now-dessert-label small {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.75;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-dessert-choice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--status);
+  color: var(--on-status);
+  transition: transform 0.4s var(--ease-pop);
+}
+
+/* Sobre la tarjeta pintada, un aro claro separa cada botón del fondo. */
+.now-card[class*='is-'] .now-dessert-choice {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--on-status) 55%, transparent);
+}
+
+.now-dessert-choice[aria-pressed='true'],
+.now-card[class*='is-'] .now-dessert-choice[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--text);
+}
+
+.now-card[class*='is-'] .now-dessert-choice[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--on-status);
+}
+
+.now-dessert-choice:active {
+  transform: scale(0.9);
+}
+
+/* Postre en la línea del día: puntito en el borde del círculo de su comida. */
+.line-dot {
+  position: relative;
+}
+
+.line-dessert {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.line-dessert[class*='is-'] {
+  border: 2px solid var(--surface);
+}
+
+.line-dessert.is-done {
+  background: var(--done);
+}
+
+.line-dessert.is-partial {
+  background: var(--partial);
+}
+
+.line-dessert.is-failed {
+  background: var(--failed);
+}
+
+.line-dessert.is-skipped {
+  background: var(--skipped);
+}

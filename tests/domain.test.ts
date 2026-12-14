@@ -783,10 +783,18 @@ describe('horarios', () => {
 
   it('si la de ahora ya está, pasa a la siguiente y después a colaciones', () => {
     let data = toggleStatus(empty, date, 'almuerzo', 'done')
+    data = toggleStatus(data, date, 'almuerzo:dessert', 'done')
     expect(focusMeal(seedPlan, log(data), 12)?.id).toBe('merienda')
     data = toggleStatus(data, date, 'merienda', 'done')
     data = toggleStatus(data, date, 'cena', 'done')
+    data = toggleStatus(data, date, 'cena:dessert', 'skipped')
     expect(focusMeal(seedPlan, log(data), 12)?.id).toBe('colacion-1')
+  })
+
+  it('con el postre sin marcar, la comida sigue siendo la de ahora y queda pendiente', () => {
+    const data = toggleStatus(empty, date, 'almuerzo', 'partial')
+    expect(focusMeal(seedPlan, log(data), 12)?.id).toBe('almuerzo')
+    expect(pendingMeals(seedPlan, log(data), 18).map((meal) => meal.id)).toContain('almuerzo')
   })
 
   it('respeta los horarios propios', () => {

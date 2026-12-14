@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bocetos: postre en Hoy</title>
+<style>
+  :root { --done:#34c759; --partial:#ffb020; --failed:#ff6b5e; --skipped:#9aa3ad; --text:#1c1c1e; --muted:#8a8a8e; --line:#e3e3e8; --surface:#fff; --bg:#f2f2f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#dcdce2; font-family:-apple-system, system-ui, sans-serif; color:var(--text); }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .intro { margin:0 0 20px; color:#555; font-size:14px; max-width:1100px; }
+  .row { display:flex; gap:28px; align-items:flex-start; }
+  .opt { width:340px; }
+  .opt h2 { font-size:17px; margin:0 0 4px; }
+  .opt p.d { font-size:13px; color:#444; margin:0 0 10px; min-height:52px; }
+  .phone { background:var(--bg); border-radius:34px; padding:18px 14px 22px; border:8px solid #111; min-height:560px; }
+  .title { font-size:28px; font-weight:800; margin:0; }
+  .title small { display:block; font-size:13px; color:var(--muted); font-weight:500; }
+  .ring { display:flex; gap:12px; align-items:center; background:var(--surface); border-radius:20px; padding:12px; margin:12px 0 8px; }
+  .ring .c { width:72px; height:72px; border-radius:50%; border:7px solid var(--line); display:flex; align-items:center; justify-content:center; flex-direction:column; font-weight:800; font-size:20px; position:relative; }
+  .ring .c small { font-size:11px; color:var(--muted); font-weight:600; }
+  .ring .c.p { border-color: var(--partial) var(--line) var(--line) var(--line); }
+  .ring b.h { font-size:15px; display:block; }
+  .ring ul { list-style:none; padding:0; margin:4px 0 0; font-size:11px; color:#444; }
+  .ring li i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+  .now { background:var(--surface); border-radius:20px; padding:12px 14px 14px; margin-bottom:8px; }
+  .now.partial { background:var(--partial); color:#fff; }
+  .k { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .n { font-size:26px; font-weight:800; margin:2px 0; }
+  .s { font-size:13px; opacity:.8; }
+  .acts { display:flex; gap:6px; margin-top:10px; }
+  .b { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:15px; flex:none; }
+  .b.wide { flex:1; border-radius:22px; width:auto; font-size:14px; }
+  .done{background:var(--done)} .partialb{background:var(--partial)} .failed{background:var(--failed)} .skipped{background:var(--skipped)}
+  .now.partial .b { box-shadow:0 0 0 1.5px rgba(255,255,255,.6); }
+  .des { display:flex; align-items:center; gap:5px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(0,0,0,.1); }
+  .now.partial .des { border-color: rgba(255,255,255,.35); }
+  .des .l { flex:1; font-weight:700; font-size:14px; }
+  .des .l small { display:block; font-weight:600; font-size:11px; opacity:.75; }
+  .des .b { width:32px; height:32px; font-size:12px; }
+  .line { display:flex; justify-content:space-between; margin:10px 0; padding:0 2px; }
+  .node { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; font-weight:700; flex:1; min-width:0; }
+  .node .t { color:var(--muted); font-weight:600; }
+  .dot { width:34px; height:34px; border-radius:50%; border:2px dashed #c7c7cc; background:var(--surface); position:relative; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; }
+  .dot.st { border:0; }
+  .dot.sel { box-shadow:0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+  .dot.small { width:24px; height:24px; margin-top:5px; margin-bottom:5px; }
+  .pip { position:absolute; right:-4px; bottom:-4px; width:13px; height:13px; border-radius:50%; border:1.5px dashed #c7c7cc; background:var(--surface); }
+  .pip.st { border:2px solid var(--bg); }
+  .tiles { display:flex; gap:8px; }
+  .tile { flex:1; height:62px; background:var(--surface); border-radius:18px; font-size:12px; font-weight:700; padding:10px; color:var(--muted); }
+  .note { font-size:11px; color:#a33; margin-top:6px; }
+  .tag { display:inline-block; background:#111; color:#fff; border-radius:6px; padding:1px 6px; font-size:11px; margin-right:4px; }
+  .list { background:var(--surface); border-radius:18px; padding:4px 12px; margin:8px 0; font-size:13px; }
+  .list div { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); }
+  .list div:last-child { border:0; }
+  .list .sub { padding-left:20px; color:#444; font-size:12px; }
+  .mini { width:16px; height:16px; border-radius:50%; flex:none; border:1.5px dashed #c7c7cc; }
+  .mini.st { border:0; }
+  .list span.r { margin-left:auto; color:var(--muted); font-size:11px; }
+</style>
+</head>
+<body>
+<h1>Postre en la vista Hoy (celu) · bocetos</h1>
+<p class="intro">Ejemplo: viernes 4 de diciembre, almuerzo marcado "Parecido", postre sin marcar. Hoy el postre solo se ve si abrís la comida, pero cuenta en el porcentaje. En los tres, el anillo pasa a contar lo mismo que la semana: comidas + postres (+ agregadas) → <b>1/8</b> en vez de 1/6.</p>
+<div class="row">
+
+  <div class="opt">
+    <h2><span class="tag">A</span>Postre dentro de la tarjeta</h2>
+    <p class="d">La tarjeta grande suma una fila "Postre" con 4 botoncitos. Al marcar la comida, la tarjeta se queda hasta que marques el postre. En la línea, un puntito en el borde del círculo muestra el postre.</p>
+    <div class="phone">
+      <p class="title">Viernes<small>viernes 4 de diciembre</small></p>
+      <div class="ring"><div class="c p">1<small>/8</small></div><div><b class="h">Te faltan 7 comidas</b><ul><li><i style="background:var(--partial)"></i>Parecido 1</li></ul></div></div>
+      <div class="now partial">
+        <div class="k">13:00 · Parecido · Falta el postre</div>
+        <div class="n">Almuerzo ›</div>
+        <div class="s">Pollo o pescado + arroz o fideos…</div>
+        <div class="acts"><span class="b wide done">✓ Como el plan</span><span class="b partialb">≈</span><span class="b failed">✕</span><span class="b skipped">–</span></div>
+        <div class="des"><span class="l">Postre<small>Fruta o yogur</small></span><span class="b done">✓</span><span class="b partialb">≈</span><span class="b failed">✕</span><span class="b skipped">–</span></div>
+      </div>
+      <div class="line">
+        <div class="node"><span class="dot"></span>Desayuno<span class="t">08:00</span></div>
+        <div class="node"><span class="dot st sel" style="background:var(--partial)">≈<i class="pip"></i></span>Almuerzo<span class="t">13:00</span></div>
+        <div class="node"><span class="dot"></span>Merienda<span class="t">17:00</span></div>
+        <div class="node"><span class="dot"><i class="pip"></i></span>Cena<span class="t">21:00</span></div>
+        <div class="node"><span class="dot"></span>Col. 1<span class="t">libre</span></div>
+        <div class="node"><span class="dot"></span>Col. 2<span class="t">libre</span></div>
+      </div>
+      <div class="tiles"><div class="tile">Agua</div><div class="tile">Entreno</div><div class="tile">Suplem.</div></div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <h2><span class="tag">B</span>Postre como punto propio</h2>
+    <p class="d">El postre aparece en la línea del día como un punto más chico al lado de su comida. Tocarlo lo pasa a la tarjeta grande, igual que cualquier comida. La línea queda con 8 puntos.</p>
+    <div class="phone">
+      <p class="title">Viernes<small>viernes 4 de diciembre</small></p>
+      <div class="ring"><div class="c p">1<small>/8</small></div><div><b class="h">Te faltan 7 comidas</b><ul><li><i style="background:var(--partial)"></i>Parecido 1</li></ul></div></div>
+      <div class="now">
+        <div class="k">Postre de almuerzo</div>
+        <div class="n">Postre ›</div>
+        <div class="s">Fruta o yogur</div>
+        <div class="acts"><span class="b wide done">✓ Como el plan</span><span class="b partialb">≈</span><span class="b failed">✕</span><span class="b skipped">–</span></div>
+      </div>
+      <div class="line">
+        <div class="node"><span class="dot"></span>Desay.<span class="t">08:00</span></div>
+        <div class="node"><span class="dot st" style="background:var(--partial)">≈</span>Almuer.<span class="t">13:00</span></div>
+        <div class="node"><span class="dot small sel"></span>Postre<span class="t">&nbsp;</span></div>
+        <div class="node"><span class="dot"></span>Mer.<span class="t">17:00</span></div>
+        <div class="node"><span class="dot"></span>Cena<span class="t">21:00</span></div>
+        <div class="node"><span class="dot small"></span>Postre<span class="t">&nbsp;</span></div>
+        <div class="node"><span class="dot"></span>Col.1<span class="t">libre</span></div>
+        <div class="node"><span class="dot"></span>Col.2<span class="t">libre</span></div>
+      </div>
+      <div class="tiles"><div class="tile">Agua</div><div class="tile">Entreno</div><div class="tile">Suplem.</div></div>
+      <p class="note">Ojo: 8 puntos en el ancho del celu quedan apretados (nombres cortados).</p>
+    </div>
+  </div>
+
+  <div class="opt">
+    <h2><span class="tag">C</span>Lista del día debajo de la línea</h2>
+    <p class="d">Se deja la tarjeta y la línea como están, y se suma una lista compacta con todo lo que cuenta (comidas, postres y agregadas). Ves de un vistazo qué falta; tocar una fila abre esa comida.</p>
+    <div class="phone">
+      <p class="title">Viernes<small>viernes 4 de diciembre</small></p>
+      <div class="ring"><div class="c p">1<small>/8</small></div><div><b class="h">Te faltan 7 comidas</b><ul><li><i style="background:var(--partial)"></i>Parecido 1</li></ul></div></div>
+      <div class="list">
+        <div><i class="mini"></i>Desayuno<span class="r">08:00</span></div>
+        <div><i class="mini st" style="background:var(--partial)"></i>Almuerzo<span class="r">Parecido</span></div>
+        <div class="sub"><i class="mini"></i>Postre<span class="r">sin marcar</span></div>
+        <div><i class="mini"></i>Merienda<span class="r">17:00</span></div>
+        <div><i class="mini"></i>Cena<span class="r">21:00</span></div>
+        <div class="sub"><i class="mini"></i>Postre<span class="r">sin marcar</span></div>
+        <div><i class="mini"></i>Colación 1<span class="r">libre</span></div>
+        <div><i class="mini"></i>Colación 2<span class="r">libre</span></div>
+      </div>
+      <p class="note">Ojo: la pantalla ya no entra sin scroll (agua, entreno y suplementos quedan abajo).</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
