@@ -94,7 +94,7 @@ describe('resumen del período', () => {
     expect(cardCopy(summary, '').note).toBe('Lo único fuera del plan fueron las comidas agregadas.')
   })
 
-  it('lo que no se comió baja el cumplimiento y se señala en la tarjeta', () => {
+  it('lo que no se comió va aparte: no baja el parecido al plan y se cuenta como salteada', () => {
     let data = base()
     for (const date of periodDates(MONDAY, addDays(MONDAY, 6))) {
       for (const item of checklist(seedPlan)) {
@@ -105,7 +105,9 @@ describe('resumen del período', () => {
     const perDay = checklist(seedPlan).length
     expect(summary.hardest).toBe('Cena')
     expect(summary.score.counts.skipped).toBe(7)
-    expect(cardCopy(summary, '').percent).toBe(Math.round(((perDay - 1) / perDay) * 100))
+    expect(cardCopy(summary, '').percent).toBe(100)
+    expect(summary.eaten.count).toBe(7 * (perDay - 1))
+    expect(summary.skipped).toEqual({ count: 7, logged: 7 * perDay, top: { label: 'Cena', count: 7 } })
     expect(cardCopy(summary, '').note).toBe('Lo que más se alejó del plan: cena.')
   })
 

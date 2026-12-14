@@ -37,6 +37,10 @@ export interface PeriodSummary {
   supplements: { complete: number; days: number } | null
   training: TrainingSummary
   planName: string
+  /** Lo que se comió (sin las salteadas): qué tan parecido al plan fue. `ratio` es `null` si no se comió nada registrado. */
+  eaten: { count: number; ratio: number | null }
+  /** Comidas salteadas sobre las registradas, y la comida del plan que más se salteó (si se salteó más de una vez). */
+  skipped: { count: number; logged: number; top: { label: string; count: number } | null }
 }
 
 const isWeekend = (date: string) => [0, 6].includes(parseISODate(date).getDay())
@@ -89,6 +93,14 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
   }
   const weeks = groups.map((group) => ({ dates: group, score: weekScore(weekRows(data, group)) }))
 
+  const eatenCount = score.logged - score.counts.skipped
+  const topSkipped = rows
+    .filter((row) => !row.isAdded && row.score.counts.skipped >= 2)
+    .reduce<{ label: string; count: number } | null>(
+      (top, row) => (!top || row.score.counts.skipped > top.count ? { label: row.label, count: row.score.counts.skipped } : top),
+      null,
+    )
+
   const deviation = planDeviation(rows)
   const hardest = deviation.hardest?.label ?? null
   const part = (weekend: boolean) => weekScore(weekRows(data, dates.filter((date) => isWeekend(date) === weekend)))
@@ -131,6 +143,8 @@ export function periodSummary(data: AppData, from: string, to: string): PeriodSu
     supplements,
     training: trainingSummary(data, dates),
     planName: planForDate(data, to).name,
+    eaten: { count: eatenCount, ratio: eatenCount ? score.points / eatenCount : null },
+    skipped: { count: score.counts.skipped, logged: score.logged, top: topSkipped },
   }
 }
 
@@ -158,7 +172,7 @@ export function cardCopy(summary: PeriodSummary, range: string): CardCopy {
   return {
     eyebrow: `${span} · ${range}`,
     title,
-    percent: summary.score.ratio === null ? null : Math.round(summary.score.ratio * 100),
+    percent: summary.eaten.ratio === null ? null : Math.round(summary.eaten.ratio * 100),
     note,
     training: trainingCopy(summary.training),
   }

@@ -80,7 +80,8 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   ctx.fillStyle = C.ink
   y += lines(ctx, copy.title, PAD, y, INNER, 29) + 16
 
-  // Anillo con el cumplimiento y el reparto de estados.
+  // Anillo con lo que se comió: qué tan parecido al plan. Las salteadas van aparte, más abajo.
+  const eaten = summary.eaten.count
   const cx = PAD + 56
   const cy = y + 56
   ctx.lineWidth = 12
@@ -93,10 +94,9 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     [score.counts.done, C.done],
     [score.counts.partial, C.partial],
     [score.counts.failed, C.failed],
-    [score.counts.skipped, C.skipped],
   ] as const) {
     if (!count) continue
-    const sweep = (count / score.logged) * Math.PI * 2
+    const sweep = (count / eaten) * Math.PI * 2
     ctx.strokeStyle = color
     ctx.beginPath()
     ctx.arc(cx, cy, 46, start + 0.02, start + sweep - 0.02)
@@ -120,11 +120,11 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   const textX = PAD + 128
   const textW = INNER - 128
   ctx.font = font(600, 16)
-  const strong = wrap(ctx, 'de cumplimiento del plan', textW)
+  const strong = wrap(ctx, 'parecido al plan', textW)
   ctx.font = font(400, 13.5)
   const detail = [
+    ...wrap(ctx, `en las ${eaten} ${eaten === 1 ? 'comida que hice' : 'comidas que hice'}`, textW),
     ...wrap(ctx, 'Lo parecido cuenta la mitad', textW),
-    ...wrap(ctx, `${score.logged} de ${score.total} comidas registradas`, textW),
   ]
   let ty = cy - (strong.length * 21 + 4 + detail.length * 18) / 2
   ctx.font = font(600, 16)
@@ -142,14 +142,13 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
   })
   y += 112 + 18
 
-  // Conteos por estado. "No la comí" solo aparece si hubo alguna; con ella van de a dos por fila.
+  // Conteos de lo que se comió.
   const counts: [number, string, string][] = [
     [score.counts.done, 'Como el plan', C.done],
     [score.counts.partial, 'Parecido', C.partial],
     [score.counts.failed, 'Comí otra cosa', C.failed],
-    ...(score.counts.skipped ? [[score.counts.skipped, 'No la comí', C.skipped] as [number, string, string]] : []),
   ]
-  const columns = counts.length === 4 ? 2 : 3
+  const columns = 3
   const countW = (INNER - 8 * (columns - 1)) / columns
   ctx.font = font(500, 11.5)
   const labelLines = counts.map(([, label]) => wrap(ctx, label, countW - 33))
@@ -174,7 +173,33 @@ function layout(ctx: Ctx, summary: PeriodSummary, height: number): number {
     labelLines[index]!.forEach((line, row) => ctx.fillText(line, x + 23, y + 40 + row * 14))
   })
   const countRows = Math.ceil(counts.length / columns)
-  y += countRows * countH + (countRows - 1) * 8 + 20
+  y += countRows * countH + (countRows - 1) * 8 + 8
+
+  // Salteadas: otra pregunta (¿hice las comidas?), con su propio número.
+  if (score.logged) {
+    const { count, logged, top } = summary.skipped
+    const value = `${count} de ${logged}`
+    const label = count ? (count === 1 ? 'comida salteada' : 'comidas salteadas') : 'comidas salteadas · hice todas'
+    const sub = top ? `Sobre todo ${top.label.toLowerCase()} (${top.count})` : ''
+    ctx.font = font(600, 16)
+    const valueW = ctx.measureText(value).width
+    const boxH = sub ? 54 : 36
+    ctx.fillStyle = C.box
+    box(ctx, PAD, y, INNER, boxH, 12)
+    ctx.fill()
+    ctx.fillStyle = C.skipped
+    ctx.beginPath()
+    ctx.arc(PAD + 14, y + 18, 4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = C.ink
+    ctx.fillText(value, PAD + 24, y + 9)
+    ctx.fillStyle = C.soft
+    ctx.font = font(400, 12)
+    ctx.fillText(label, PAD + 24 + valueW + 8, y + 12)
+    if (sub) ctx.fillText(sub, PAD + 24, y + 31)
+    y += boxH
+  }
+  y += 20
 
   y = summary.dates.length <= 14 ? dayBars(ctx, summary, y) : calendar(ctx, summary, y)
   y += 20
