@@ -8,8 +8,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // El resto se sirve directo, sin ejecutar el Worker.
-    "run_worker_first": ["/api/*"]
+    // El resto se sirve directo, sin ejecutar el Worker. `/.well-known/*`: discovery del OAuth del conector MCP.
+    "run_worker_first": ["/api/*", "/.well-known/*"]
   },
   "observability": { "enabled": true },
   "triggers": {
