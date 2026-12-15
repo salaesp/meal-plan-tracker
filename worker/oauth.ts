@@ -195,7 +195,11 @@ interface AuthorizeParams {
   state: string | null
 }
 
-const page = (title: string, body: string, status = 200) =>
+/**
+ * formTarget: origen al que vuelve el formulario. Chrome aplica form-action también a la
+ * redirección que sigue al POST, así que sin él la vuelta a Claude queda bloqueada.
+ */
+const page = (title: string, body: string, status = 200, formTarget?: string) =>
   new Response(
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
       `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>` +
@@ -211,7 +215,7 @@ const page = (title: string, body: string, status = 200) =>
         'content-type': 'text/html; charset=utf-8',
         // Que nadie la meta en un iframe para hacerle tocar "Conectar".
         'x-frame-options': 'DENY',
-        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+        'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'${formTarget ? ` ${formTarget}` : ''}; frame-ancestors 'none'`,
         ...noStore,
       },
     },
@@ -282,6 +286,8 @@ export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 
         `<p>Vuelve a <span class="host">${escapeHtml(destination.host)}</span>. Lo podés desconectar en Ajustes → Claude.</p>` +
         `<form method="post">${hidden}<button class="primary" name="decision" value="allow">Conectar</button>` +
         `<button class="ghost" name="decision" value="deny">Cancelar</button></form>`,
+      200,
+      destination.origin,
     )
   }
 
