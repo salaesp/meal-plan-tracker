@@ -67,6 +67,16 @@ async function register(extra: Record<string, unknown> = {}) {
   return (await response.json()) as { client_id: string; client_secret?: string }
 }
 
+/** La confirmación vuelve al cliente con una página que sigue sola (meta refresh), no con un 302. */
+async function continued(response: Response): Promise<URL> {
+  expect(response.status).toBe(200)
+  expect(response.headers.get('location')).toBeNull()
+  const html = await response.text()
+  const match = /<meta http-equiv="refresh" content="0;url=([^"]+)">/.exec(html)
+  expect(match).not.toBeNull()
+  return new URL(match![1]!.replace(/&amp;/g, '&'))
+}
+
 function authorizeQuery(clientId: string, challenge: string, state = 'estado-1') {
   return new URLSearchParams({
     response_type: 'code',
@@ -89,8 +99,7 @@ async function connect(headers: Headers) {
     headers: new Headers([...headers, ['origin', ORIGIN], ['content-type', 'application/x-www-form-urlencoded']]),
     body,
   })
-  expect(allowed.status).toBe(302)
-  const code = new URL(allowed.headers.get('location')!).searchParams.get('code')!
+  const code = (await continued(allowed)).searchParams.get('code')!
   const token = await call('/api/oauth/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -252,8 +261,7 @@ describe('autorización', () => {
     expect(html).toContain('¿Conectar Claude?')
     expect(html).toContain('claude.ai')
     expect(page.headers.get('x-frame-options')).toBe('DENY')
-    // El navegador aplica form-action a la redirección posterior al POST: tiene que permitir volver a Claude.
-    expect(page.headers.get('content-security-policy')).toContain("form-action 'self' https://claude.ai;")
+    expect(page.headers.get('content-security-policy')).toContain("form-action 'self';")
 
     const body = authorizeQuery(client_id, challenge)
     body.set('decision', 'allow')
@@ -265,6 +273,51 @@ describe('autorización', () => {
     expect(forged.status).toBe(403)
   })
 
+  it('Gemini: vuelve a su dirección con una página, no con un 302 que form-action corta', async () => {
+    const { headers } = await login('gemini@example.com')
+    const id = 'user_bound_custom-mcp-f6962d94131d364bfa97921e'
+    const hosts = ['oauth-redirect-sandbox', 'oauth-redirect-test', 'oauth-redirect']
+    const uris = ['r', 'a'].flatMap((kind) => hosts.map((host) => `https://${host}.googleusercontent.com/${kind}/${id}`))
+    const response = await call('/api/oauth/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ redirect_uris: uris, client_name: 'Google', token_endpoint_auth_method: 'client_secret_basic' }),
+    })
+    expect(response.status).toBe(201)
+    const { client_id, client_secret } = (await response.json()) as { client_id: string; client_secret: string }
+    const { verifier, challenge } = await pkce()
+    const body = authorizeQuery(client_id, challenge, 'estado-gemini')
+    body.set('redirect_uri', uris[2]!)
+    body.set('decision', 'allow')
+    const allowed = await call('/api/oauth/authorize', { method: 'POST', headers: new Headers([...headers, ['origin', ORIGIN]]), body })
+    const back = await continued(allowed)
+    expect(`${back.origin}${back.pathname}`).toBe(uris[2])
+    expect(back.searchParams.get('state')).toBe('estado-gemini')
+
+    const token = await call('/api/oauth/token', {
+      method: 'POST',
+      headers: { authorization: `Basic ${btoa(`${client_id}:${client_secret}`)}`, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: back.searchParams.get('code')!,
+        redirect_uri: uris[2]!,
+        code_verifier: verifier,
+      }),
+    })
+    expect(token.status).toBe(200)
+  })
+
+  it('si la sesión venció al confirmar, vuelve a empezar sin redirigir el formulario', async () => {
+    const { client_id } = await register()
+    const { challenge } = await pkce()
+    const body = authorizeQuery(client_id, challenge)
+    body.set('decision', 'allow')
+    const response = await call('/api/oauth/authorize', { method: 'POST', headers: { origin: ORIGIN }, body })
+    const back = await continued(response)
+    expect(back.pathname).toBe('/api/oauth/authorize')
+    expect(back.searchParams.has('decision')).toBe(false)
+  })
+
   it('cancelar vuelve con access_denied', async () => {
     const { headers } = await login('cancela@example.com')
     const { client_id } = await register()
@@ -272,7 +325,7 @@ describe('autorización', () => {
     const body = authorizeQuery(client_id, challenge, 'xyz')
     body.set('decision', 'deny')
     const response = await call('/api/oauth/authorize', { method: 'POST', headers: new Headers([...headers, ['origin', ORIGIN]]), body })
-    const location = new URL(response.headers.get('location')!)
+    const location = await continued(response)
     expect(location.searchParams.get('error')).toBe('access_denied')
     expect(location.searchParams.get('state')).toBe('xyz')
   })
@@ -297,7 +350,7 @@ describe('autorización', () => {
     const body = authorizeQuery(client_id, challenge)
     body.set('decision', 'allow')
     const allowed = await call('/api/oauth/authorize', { method: 'POST', headers: new Headers([...headers, ['origin', ORIGIN]]), body })
-    const location = new URL(allowed.headers.get('location')!)
+    const location = await continued(allowed)
     expect(location.searchParams.get('state')).toBe('estado-1')
     const code = location.searchParams.get('code')!
     const exchange = (code_verifier: string) =>
