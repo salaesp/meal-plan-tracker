@@ -639,18 +639,19 @@ export async function handleMcpMessage(request: Request, env: McpEnv, userId: st
   return rpcError(id, -32601, `Método no soportado: ${method}.`)
 }
 
-/** POST /api/mcp. Sin token válido, 401 con la metadata para que el cliente arranque el OAuth. */
+/** POST /api/mcp. Sin token válido (con cualquier método), 401 con la metadata para que el cliente arranque el OAuth. */
 export async function handleMcp(request: Request, env: McpEnv): Promise<Response> {
   if (!env.DB) return jsonError(500, 'Falta la base de datos.')
+  // Protección contra DNS rebinding: los clientes MCP no mandan Origin, un navegador de otro sitio sí.
+  const origin = request.headers.get('origin')
+  if (origin && origin !== new URL(request.url).origin) return jsonError(403, 'Origen no permitido.')
+  // El token va antes que el método: Gemini CLI busca con HEAD el 401 que dice dónde autenticarse.
+  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
+  const userId = token ? await userForAccessToken(env.DB, token) : null
+  if (!userId) return unauthorized(request)
   // Sin estado: no hay flujo SSE ni sesión que abrir o cerrar.
   if (request.method !== 'POST') {
     return new Response(null, { status: 405, headers: { allow: 'POST', ...noStore } })
   }
-  // Protección contra DNS rebinding: los clientes MCP no mandan Origin, un navegador de otro sitio sí.
-  const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) return jsonError(403, 'Origen no permitido.')
-  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
-  const userId = token ? await userForAccessToken(env.DB, token) : null
-  if (!userId) return unauthorized(request)
   return handleMcpMessage(request, env, userId)
 }

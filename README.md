@@ -91,19 +91,24 @@ recarga (una vez por versión; los datos no se tocan). La versión se ve al pie 
 - Los intentos de ingreso tienen límite guardado en D1.
 - Secretos solo en `.dev.vars` y en Cloudflare, nunca en el repositorio.
 
-## Conector MCP (Claude)
+## Conector MCP (Claude, Gemini y otros)
 
-Claude puede leer y cargar el registro (comidas, agua, suplementos y entrenamiento) como conector
-remoto, entrando con la misma cuenta de Google de la app.
+Claude, Gemini CLI u otro cliente MCP puede leer y cargar el registro (comidas, agua, suplementos y
+entrenamiento) como conector remoto, entrando con la misma cuenta de Google de la app.
 
 - **Conectar:** en la app, Ajustes → Claude → **Agregar a Claude** abre claude.ai con el conector
   ya cargado (nombre `meal-tracker` y la dirección), igual que en Gastienzos: se toca Agregar y
   después Conectar. Ahí mismo está el comando para Claude Code y la dirección para copiar. A mano:
   en Claude, Ajustes → Conectores → Agregar conector personalizado, con
-  `https://meal-plan-tracker.salaesp.workers.dev/api/mcp`. Claude abre la app para entrar con
-  Google y pide confirmar la conexión.
+  `https://meal-plan-tracker.salaesp.workers.dev/api/mcp`. Cada conexión pasa por Google para
+  elegir la cuenta (aunque la app ya tenga sesión) y después pide confirmar.
+- **Gemini CLI:** en `~/.gemini/settings.json`, dentro de `mcpServers`:
+  `"meal-tracker": { "httpUrl": "https://meal-plan-tracker.salaesp.workers.dev/api/mcp" }`. Al
+  arrancar avisa que hace falta autenticar: `/mcp auth meal-tracker` abre el navegador con Google.
+  Gemini busca la metadata con un `HEAD` al MCP, por eso cualquier método sin token responde 401.
 - **Cómo funciona:** OAuth 2.1 mínimo encima del login de la app, como en gastos-app: registro
-  dinámico de clientes, PKCE S256 obligatorio, pantalla de confirmación (solo acepta el POST desde
+  dinámico de clientes, PKCE S256 obligatorio, ingreso con Google si el de la sesión tiene más de
+  10 minutos, pantalla de confirmación (solo acepta el POST desde
   la misma app) y tokens opacos guardados con hash (acceso y renovación, que rotan juntos). Como
   mucho 20 conexiones por cuenta (`worker/oauth.ts`, `migrations/0004_mcp_oauth.sql`).
 - **Herramientas** (`worker/mcp.ts`): `get_day`, `list_days`, `get_summary`, `get_plan`,
