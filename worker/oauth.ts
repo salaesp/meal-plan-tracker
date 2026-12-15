@@ -202,14 +202,10 @@ interface AuthorizeParams {
   state: string | null
 }
 
-/**
- * formTarget: origen al que vuelve el formulario. Chrome aplica form-action también a la
- * redirección que sigue al POST, así que sin él la vuelta a Claude queda bloqueada.
- */
-const page = (title: string, body: string, status = 200, formTarget?: string) =>
+const page = (title: string, body: string, status = 200, head = '') =>
   new Response(
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-      `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>` +
+      `<meta name="robots" content="noindex">${head}<title>${escapeHtml(title)}</title><style>` +
       `body{font-family:system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 1.25rem;line-height:1.5;color:#1f2a1f}` +
       `h1{font-size:1.35rem}p{color:#4a554a}.host{font-weight:600;color:#1f2a1f}a{color:#2f6b3a}` +
       `button{font:inherit;padding:.7rem 1.2rem;border-radius:999px;border:0;cursor:pointer}` +
@@ -222,11 +218,29 @@ const page = (title: string, body: string, status = 200, formTarget?: string) =>
         'content-type': 'text/html; charset=utf-8',
         // Que nadie la meta en un iframe para hacerle tocar "Conectar".
         'x-frame-options': 'DENY',
-        'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'${formTarget ? ` ${formTarget}` : ''}; frame-ancestors 'none'`,
+        'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'`,
         ...noStore,
       },
     },
   )
+
+/**
+ * Respuesta al POST de la confirmación: una página que sigue sola, no un 302. Chrome aplica
+ * form-action a cada salto de las redirecciones que siguen a un formulario, y la vuelta de
+ * Gemini (oauth-redirect.googleusercontent.com) redirige otra vez a otro origen de Google:
+ * con un 302 ese segundo salto quedaba bloqueado y Gemini nunca recibía el código. Un meta
+ * refresh es una navegación nueva, fuera de form-action.
+ */
+function continueTo(target: URL): Response {
+  const href = escapeHtml(target.toString())
+  return page(
+    'Volviendo…',
+    `<h1>Listo</h1><p>Volviendo a <span class="host">${escapeHtml(target.host)}</span>… ` +
+      `Si no pasa nada, <a href="${href}">tocá acá</a>.</p>`,
+    200,
+    `<meta http-equiv="refresh" content="0;url=${href}"><meta name="referrer" content="no-referrer">`,
+  )
+}
 
 const badRequest = (message: string) => page('No se pudo conectar', `<h1>No se pudo conectar</h1><p>${escapeHtml(message)}</p>`, 400)
 
@@ -323,7 +337,7 @@ export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 
   const session = await auth.api.getSession({ headers: request.headers })
   if (!session) {
     // Venció la sesión entre la confirmación y el envío: se vuelve a empezar por Google.
-    if (isPost) return Response.redirect(`${url.origin}${back}`, 303)
+    if (isPost) return continueTo(new URL(back, url.origin))
     return signInWithGoogle(auth, request, back)
   }
   // Aunque la app ya tenga sesión, cada conexión elige la cuenta en Google.
@@ -345,15 +359,13 @@ export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 
         `<p>Vuelve a <span class="host">${escapeHtml(destination.host)}</span>. Lo podés desconectar en Ajustes → Claude.</p>` +
         `<form method="post">${hidden}<button class="primary" name="decision" value="allow">Conectar</button>` +
         `<button class="ghost" name="decision" value="deny">Cancelar</button></form>`,
-      200,
-      destination.origin,
     )
   }
 
   if (params.get('decision') !== 'allow') {
     destination.searchParams.set('error', 'access_denied')
     if (state !== null) destination.searchParams.set('state', state)
-    return Response.redirect(destination.toString(), 302)
+    return continueTo(destination)
   }
   const code = randomToken('', 24)
   const now = Date.now()
@@ -365,7 +377,7 @@ export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 
   ])
   destination.searchParams.set('code', code)
   if (state !== null) destination.searchParams.set('state', state)
-  return Response.redirect(destination.toString(), 302)
+  return continueTo(destination)
 }
 
 /* ---------- Token ---------- */
