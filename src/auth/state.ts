@@ -44,12 +44,3 @@ export function readCachedUser(storage: Pick<Storage, 'getItem'>): User | null {
     return null
   }
 }
-
-/**
- * Pedido de conexión de Claude (`/?conectar=/api/oauth/authorize?...`) que espera
- * el ingreso. Solo se acepta ese path, para no redirigir a cualquier lado.
- */
-export function connectTarget(search: string): string | null {
-  const value = new URLSearchParams(search).get('conectar')
-  return value && value.startsWith('/api/oauth/authorize?') ? value : null
-}

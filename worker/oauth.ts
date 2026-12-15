@@ -8,7 +8,8 @@
  * - Discovery: `/.well-known/oauth-protected-resource` (RFC 9728) y
  *   `/.well-known/oauth-authorization-server` (RFC 8414).
  * - Registro dinámico: `POST /api/oauth/register` (RFC 7591).
- * - Autorización: `GET/POST /api/oauth/authorize`, PKCE S256 obligatorio.
+ * - Autorización: `GET/POST /api/oauth/authorize`, PKCE S256 obligatorio. Cada
+ *   conexión pasa por el ingreso con Google (elegir la cuenta) antes de confirmar.
  * - Token: `POST /api/oauth/token` (`authorization_code` y `refresh_token`).
  *
  * Los tokens son opacos y en la base queda solo su SHA-256. Cada conexión es una
@@ -17,6 +18,8 @@
  */
 import { createAuth, jsonError, type AuthEnv, type D1 } from './auth'
 
+type Auth = ReturnType<typeof createAuth>
+
 export const MCP_PATH = '/api/mcp'
 export const SCOPE = 'mcp'
 export const AUTH_METHODS = ['none', 'client_secret_post', 'client_secret_basic']
@@ -24,6 +27,10 @@ export const GRANT_TYPES = ['authorization_code', 'refresh_token']
 
 /** Vida del código de autorización. */
 const CODE_TTL_MS = 5 * 60 * 1000
+/** Para conectar, el ingreso con Google tiene que ser así de reciente; si no, se vuelve a pedir. */
+const FRESH_LOGIN_MS = 10 * 60 * 1000
+/** Parámetros que agrega la vuelta de Google y no son del pedido del cliente. */
+const LOGIN_PARAMS = ['ingreso', 'error', 'error_description', 'decision']
 /** Conexiones como máximo por persona (cada alta de conector suma una). */
 const MAX_CONNECTIONS = 20
 
@@ -204,7 +211,7 @@ const page = (title: string, body: string, status = 200, formTarget?: string) =>
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
       `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>` +
       `body{font-family:system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 1.25rem;line-height:1.5;color:#1f2a1f}` +
-      `h1{font-size:1.35rem}p{color:#4a554a}.host{font-weight:600;color:#1f2a1f}` +
+      `h1{font-size:1.35rem}p{color:#4a554a}.host{font-weight:600;color:#1f2a1f}a{color:#2f6b3a}` +
       `button{font:inherit;padding:.7rem 1.2rem;border-radius:999px;border:0;cursor:pointer}` +
       `.primary{background:#2f6b3a;color:#fff}.ghost{background:#e7ece5;color:#1f2a1f;margin-left:.5rem}` +
       `@media (prefers-color-scheme:dark){body{background:#151a15;color:#e6ece4}p{color:#aab5a8}.host{color:#e6ece4}.ghost{background:#2a322a;color:#e6ece4}}` +
@@ -247,9 +254,44 @@ async function readAuthorize(db: D1, params: URLSearchParams): Promise<{ params:
   return { params: { clientId, redirectUri, codeChallenge, state: params.get('state') }, client }
 }
 
+/** El mismo pedido de autorización, sin lo que agregó la vuelta de Google. */
+function authorizePath(url: URL, params: URLSearchParams): string {
+  const query = new URLSearchParams(params)
+  for (const key of LOGIN_PARAMS) query.delete(key)
+  return `${url.pathname}?${query.toString()}`
+}
+
 /**
- * GET muestra la confirmación (o manda a entrar con Google y vuelve); POST, desde
- * esa misma página, emite el código y vuelve al cliente.
+ * Manda a elegir la cuenta en Google y, al volver, retoma este mismo pedido. Better Auth
+ * arma la dirección de Google y deja su cookie de estado, que viaja en esta redirección.
+ */
+async function signInWithGoogle(auth: Auth, request: Request, back: string): Promise<Response> {
+  let target: unknown
+  let cookies: string[] = []
+  try {
+    const started = await auth.api.signInSocial({
+      body: { provider: 'google', callbackURL: back, errorCallbackURL: `${back}&ingreso=error` },
+      headers: request.headers,
+      asResponse: true,
+    })
+    if (started.ok) {
+      target = ((await started.json()) as { url?: unknown }).url
+      cookies = started.headers.getSetCookie()
+    }
+  } catch (error) {
+    console.error('oauth: ingreso con Google', error)
+  }
+  if (typeof target !== 'string' || !target.startsWith('https://')) {
+    return page('No se pudo conectar', '<h1>No se pudo conectar</h1><p>El ingreso con Google no está disponible.</p>', 500)
+  }
+  const headers = new Headers({ location: target, ...noStore })
+  for (const cookie of cookies) headers.append('set-cookie', cookie)
+  return new Response(null, { status: 302, headers })
+}
+
+/**
+ * GET manda a entrar con Google (si el ingreso no es reciente) y después muestra la
+ * confirmación; POST, desde esa misma página, emite el código y vuelve al cliente.
  */
 export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 }): Promise<Response> {
   const url = new URL(request.url)
@@ -263,23 +305,40 @@ export async function handleAuthorize(request: Request, env: AuthEnv & { DB: D1 
   const params = isPost ? new URLSearchParams(await request.text()) : url.searchParams
   const checked = await readAuthorize(env.DB, params)
   if (checked instanceof Response) return checked
+  const back = authorizePath(url, params)
 
-  const session = await createAuth(env).api.getSession({ headers: request.headers })
-  if (!session) {
-    // La app muestra el ingreso con Google y, al volver, retoma este mismo pedido.
-    const back = `${url.pathname}?${params.toString()}`
-    return Response.redirect(`${url.origin}/?conectar=${encodeURIComponent(back)}`, 302)
+  if (!isPost && params.get('ingreso') === 'error') {
+    // Google no completó el ingreso (cancelado o con error): sin reintento automático, para no hacer un bucle.
+    const cancel = new URL(checked.params.redirectUri)
+    cancel.searchParams.set('error', 'access_denied')
+    if (checked.params.state !== null) cancel.searchParams.set('state', checked.params.state)
+    return page(
+      'No se pudo conectar',
+      `<h1>No se completó el ingreso con Google</h1><p>Para conectar hay que entrar con tu cuenta de Google.</p>` +
+        `<p><a href="${escapeHtml(back)}">Probar de nuevo</a> · <a href="${escapeHtml(cancel.toString())}">Cancelar</a></p>`,
+    )
   }
+
+  const auth = createAuth(env)
+  const session = await auth.api.getSession({ headers: request.headers })
+  if (!session) {
+    // Venció la sesión entre la confirmación y el envío: se vuelve a empezar por Google.
+    if (isPost) return Response.redirect(`${url.origin}${back}`, 303)
+    return signInWithGoogle(auth, request, back)
+  }
+  // Aunque la app ya tenga sesión, cada conexión elige la cuenta en Google.
+  const loggedInAt = new Date(session.session.createdAt).getTime()
+  if (!isPost && !(Date.now() - loggedInAt < FRESH_LOGIN_MS)) return signInWithGoogle(auth, request, back)
 
   const { clientId, redirectUri, codeChallenge, state } = checked.params
   const destination = new URL(redirectUri)
   if (!isPost) {
     const name = checked.client.client_name || 'Un cliente MCP'
-    const hidden = [...params.entries()]
+    const hidden = [...new URLSearchParams(back.slice(back.indexOf('?') + 1)).entries()]
       .map(([key, value]) => `<input type="hidden" name="${escapeHtml(key)}" value="${escapeHtml(value)}">`)
       .join('')
     return page(
-      'Conectar con Claude',
+      'Conectar',
       `<h1>¿Conectar ${escapeHtml(name)}?</h1>` +
         `<p>Va a poder ver y cargar tus comidas, agua, suplementos y entrenamientos en Mi plan de comidas, ` +
         `como ${escapeHtml(session.user.email)}.</p>` +
