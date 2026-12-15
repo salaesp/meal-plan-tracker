@@ -6,7 +6,6 @@ import { isISODate, toISODate, weekDates } from './domain/dates'
 import { activatePlan } from './domain/tracking'
 import type { AppData } from './domain/types'
 import { DayScreen } from './screens/DayScreen'
-import { DesktopDayScreen } from './screens/DesktopDayScreen'
 import { Onboarding } from './screens/Onboarding'
 import { PlanScreen } from './screens/PlanScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
@@ -172,18 +171,6 @@ function Main({ account, data, update, replace, importer, hash, today, saveFaile
           importer={importer}
         />
       )
-  } else if (desktop) {
-    screen = (
-      <DesktopDayScreen
-        key={`${date}-${today}-${route === 'comida' ? itemKey : ''}`}
-        data={data}
-        update={update}
-        date={date}
-        today={today}
-        openMealId={route === 'comida' ? decodeURIComponent(itemKey).replace(/:dessert$/, '') : undefined}
-        notify={notify}
-      />
-    )
   } else {
     screen = (
       <DayScreen

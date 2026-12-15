@@ -1,21 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { PlanOptions, useSheetDismiss, vibrate } from '../components/common'
+import { useSheetDismiss, vibrate } from '../components/common'
 import { Icon } from '../components/icons'
 import { longWeekday, parseISODate } from '../domain/dates'
 import { sectionHint } from '../domain/parsing'
-import { formatTime, orderedMains, snackMeals } from '../domain/schedule'
-import {
-  CONTEXT_GROUPS,
-  dayLog,
-  dessertKey,
-  planForDate,
-  setCombined,
-  setItem,
-  statusInfo,
-  toggleContext,
-} from '../domain/tracking'
+import { formatTime, orderedMains } from '../domain/schedule'
+import { dayLog, dessertKey, planForDate, statusInfo } from '../domain/tracking'
 import type { AppData, Section, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
+import { MealDetails } from './MealDetails'
 
 interface Props {
   data: AppData
@@ -94,7 +86,6 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
   const log = dayLog(data, date)
   const entry = log.items[meal.id]
   const dessertEntry = meal.dessert ? log.items[dessertKey(meal.id)] : undefined
-  const otherSnacks = snackMeals(plan).length - 1
   const timed = orderedMains(plan, data.settings?.mealTimes).find((item) => item.meal.id === meal.id)
   const day = `${longWeekday(date)} ${parseISODate(date).getDate()}`
 
@@ -290,62 +281,7 @@ export function MealSheet({ data, update, date, mealId, onMark, onClose }: Props
               </button>
             </header>
 
-            <h3 className="drawer-label">Opciones del plan</h3>
-            <PlanOptions sections={[...meal.sections, ...(meal.dessert ?? [])]} />
-
-            {meal.kind === 'snack' && otherSnacks > 0 && (
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={entry?.combined ?? false}
-                  onChange={(event) => update((current) => setCombined(current, date, meal.id, event.target.checked))}
-                />
-                La hice junto con {otherSnacks === 1 ? 'la otra colación' : 'las otras colaciones'}
-              </label>
-            )}
-
-            <h3 className="drawer-label">
-              Contexto <small>opcional</small>
-            </h3>
-            {CONTEXT_GROUPS.map((group) => (
-              <div className="drawer-context" role="group" aria-label={group.label} key={group.id}>
-                <span>{group.label}</span>
-                <span className="drawer-chips">
-                  {group.options.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={entry?.context?.[group.id] === option}
-                      onClick={() => update((current) => toggleContext(current, date, meal.id, group.id, option))}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            ))}
-
-            <h3 className="drawer-label">Nota</h3>
-            <textarea
-              value={entry?.note ?? ''}
-              onChange={(event) => update((current) => setItem(current, date, meal.id, { note: event.target.value }))}
-              placeholder="Algo para recordar…"
-              aria-label={`Nota de ${meal.name.toLowerCase()}`}
-              rows={2}
-              maxLength={500}
-            />
-            {meal.dessert && (
-              <textarea
-                value={dessertEntry?.note ?? ''}
-                onChange={(event) =>
-                  update((current) => setItem(current, date, dessertKey(meal.id), { note: event.target.value }))
-                }
-                placeholder="Nota del postre…"
-                aria-label="Nota del postre"
-                rows={1}
-                maxLength={500}
-              />
-            )}
+            <MealDetails data={data} update={update} date={date} meal={meal} />
           </div>
         </div>
       )}

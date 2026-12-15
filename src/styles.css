@@ -18,9 +18,7 @@
   --on-accent: #f4f1ec;
   --accent-soft: #eae6e0;
   --danger: #b3412a;
-  --water: #1e5f8c;
   --water-fill: #a9d3ee;
-  --on-water: #12384f;
   --training: var(--text);
   --supplement: var(--text);
 
@@ -48,7 +46,6 @@
   --tint-cena: var(--sunk);
   --tint-colacion: var(--sunk);
   --tint-otra: var(--sunk);
-  --tint-agua: #dcebf5;
   --tint-entreno: var(--sunk);
   --tint-suplementos: var(--sunk);
 
@@ -89,9 +86,7 @@
     --on-accent: #0e0d0c;
     --accent-soft: #262321;
     --danger: #e59a86;
-    --water: #8dc1e6;
     --water-fill: #3a6c8f;
-    --on-water: #ffffff;
 
     --done: #bcd3a0;
     --partial: #e8cf92;
@@ -107,7 +102,6 @@
     --failed-bar: #e5a48d;
     --skipped-bar: #8a847c;
 
-    --tint-agua: #1f2f3a;
 
     --glass: rgb(38 35 33 / 0.78);
     --glass-line: rgb(255 255 255 / 0.08);
@@ -620,12 +614,6 @@ textarea {
   color: var(--skipped-ink);
 }
 
-.eyebrow {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
 .sheet-label {
   margin: 1.35rem 0 0.5rem;
   font-size: 0.95rem;
@@ -927,92 +915,6 @@ details.card > summary {
   background: var(--tint);
 }
 
-/* ---------- Franja de hábitos (celu y web) ---------- */
-
-.strip-hint {
-  margin: 0.375rem 0 0 0.875rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.strip-water {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 3.5rem;
-  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
-  border-radius: 20px;
-  background: var(--tint-agua);
-}
-
-.strip-main {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.625rem;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  text-align: left;
-}
-
-.strip-main > .icon {
-  flex: none;
-}
-
-.strip-main > .icon {
-  color: var(--water);
-}
-
-.strip-glasses {
-  display: flex;
-  flex: 1;
-  gap: 3px;
-  min-width: 2rem;
-}
-
-.strip-glasses i {
-  flex: 1;
-  height: 1.125rem;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-}
-
-.strip-glasses i.full {
-  background: var(--water);
-}
-
-.strip-name {
-  font-weight: 700;
-}
-
-.strip-amount {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.strip-amount small {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-.strip-water .icon-button {
-  width: 2.75rem;
-  height: 2.75rem;
-  box-shadow: none;
-  color: var(--water);
-}
-
-.strip-water .icon-button.primary {
-  background: var(--water);
-  color: var(--on-accent);
-}
-
 /* ---------- Tarjetas ---------- */
 
 .card {
@@ -1034,199 +936,6 @@ details.card > summary {
   background: var(--surface);
 }
 
-/* ---------- Agua y entrenamiento: secciones propias, con color e ícono como las comidas ---------- */
-
-.habits {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.habit {
-  padding: 1.1rem 1.25rem 1.25rem;
-  border-radius: var(--r-xl);
-  background: var(--tint);
-}
-
-.habit-agua {
-  --tint: var(--tint-agua);
-  --habit: var(--water);
-}
-
-.habit-entreno {
-  --tint: var(--tint-entreno);
-  --habit: var(--training);
-}
-
-.habit-suplementos {
-  --tint: var(--tint-suplementos);
-  --habit: var(--supplement);
-}
-
-.habit-head {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.habit-head .meal-badge {
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--habit);
-}
-
-.habit-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.habit-title {
-  display: flex;
-  flex-direction: column;
-}
-
-.habit-name {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.habit-sub {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.habit-amount {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.habit-amount small {
-  font-family: var(--font-ui);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-.habit .icon-button.primary {
-  background: var(--water);
-}
-
-/* Entrenamiento: toda la tarjeta es el interruptor. */
-button.habit {
-  display: block;
-  width: 100%;
-  border: 0;
-  color: var(--text);
-  text-align: left;
-  transition: transform 0.15s;
-}
-
-button.habit:active {
-  transform: scale(0.98);
-}
-
-.habit-toggle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 2px dashed var(--habit);
-  border-radius: 50%;
-  color: var(--on-status);
-  transition: background-color 0.2s;
-}
-
-.habit[aria-pressed='true'] .habit-toggle {
-  border-style: solid;
-  background: var(--habit);
-  animation: pop 0.3s var(--ease-pop);
-}
-
-.habit[aria-pressed='true'] .habit-sub {
-  color: var(--text);
-  font-weight: 700;
-}
-
-/* Suplementos: cada uno es un interruptor; la lista se edita en el lugar. */
-.habit-suplementos .habit-head .link {
-  flex: none;
-  min-height: 2.75rem;
-}
-
-.habit-suplementos.complete .habit-sub {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.supplements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.9rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.supplement {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.35rem 1rem 0.35rem 0.45rem;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  color: var(--text);
-  font-size: 0.95rem;
-  font-weight: 700;
-  transition: transform 0.15s, background-color 0.2s;
-}
-
-button.supplement:active {
-  transform: scale(0.96);
-}
-
-.supplement-check {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 2px dashed var(--habit);
-  border-radius: 50%;
-  color: var(--on-status);
-}
-
-.supplement[aria-pressed='true'] .supplement-check {
-  border-style: solid;
-  background: var(--habit);
-  animation: pop 0.3s var(--ease-pop);
-}
-
-.supplement.editing {
-  padding: 0.2rem 0.2rem 0.2rem 1rem;
-  font-weight: 400;
-}
-
-.supplement.editing .icon-button {
-  width: 2.5rem;
-  height: 2.5rem;
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-}
-
-.habit-suplementos .inline-form input {
-  background: var(--surface);
-}
-
 .extras li {
   display: flex;
   align-items: center;
@@ -1238,12 +947,6 @@ button.supplement:active {
 .extras time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-.inline-form {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
 }
 
 .button {
@@ -2111,8 +1814,7 @@ a.settings-row:active {
 /* ---------- Gestos, menú rápido, copiar día ---------- */
 
 /* Que el día saliendo o entrando de costado no agregue scroll horizontal (clip no rompe sticky). */
-.day-screen,
-.desk-day-screen {
+.day-screen {
   overflow-x: clip;
 }
 
@@ -2248,167 +1950,6 @@ p.quantity {
   font-size: 0.9rem;
 }
 
-/* ---------- Escritorio ---------- */
-
-.desk-week {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.75rem;
-}
-
-.desk-days {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.desk-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 4.25rem;
-  padding: 0.6rem 0.25rem;
-  border: 2px solid transparent;
-  border-radius: var(--r-md);
-  background: var(--sunk);
-  color: var(--text);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-decoration: none;
-  transition: background-color 0.15s;
-}
-
-a.desk-day:hover {
-  background: var(--line);
-}
-
-.desk-day.selected,
-a.desk-day.selected:hover {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
-.desk-day.future {
-  background: transparent;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.mini-dots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px;
-  min-height: 8px;
-}
-
-.mini-dot {
-  width: 8px;
-  height: 8px;
-  box-sizing: border-box;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-}
-
-.mini-dot.is-done {
-  border-color: var(--done-bar);
-  background: var(--done-bar);
-}
-
-.mini-dot.is-partial {
-  border-color: var(--partial-bar);
-  background: var(--partial-bar);
-}
-
-.mini-dot.is-failed {
-  border-color: var(--failed-bar);
-  background: var(--failed-bar);
-}
-
-.mini-dot.is-skipped {
-  border-color: var(--skipped-bar);
-  background: var(--skipped-bar);
-}
-
-.desk-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: 2rem;
-  align-items: start;
-}
-
-.desk-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.eyebrow.muted {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.desk-head-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.desk-meals {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.desk-meal {
-  padding: 0.85rem 1.1rem 0.4rem;
-  border: 2px solid transparent;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-}
-
-.desk-meal.current {
-  border-color: var(--accent);
-}
-
-.desk-meal-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-}
-
-.desk-meal-row.dessert {
-  margin-top: 0.4rem;
-  padding-left: 3.75rem;
-  color: var(--muted);
-}
-
-.desk-meal-row.dessert > span {
-  flex: 1 1 8rem;
-}
-
-.desk-meal-name {
-  display: flex;
-  flex: 1 1 10rem;
-  flex-direction: column;
-}
-
-.desk-meal-name h2 {
-  font-size: 1.25rem;
-}
-
 .choices-inline {
   display: flex;
   flex-wrap: wrap;
@@ -2427,65 +1968,13 @@ a.desk-day.selected:hover {
   background: var(--status);
 }
 
-.desk-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.5rem;
-  padding: 0 0 0 3.75rem;
-  font-size: 0.9rem;
-}
-
-.desk-meal-body {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0 0 0.9rem 3.75rem;
-}
-
-.desk-meal-body .plan-options {
-  padding: 0 1rem;
-  border-radius: var(--r-md);
-  background: var(--sunk);
-}
-
-.desk-meal-body textarea {
-  margin-top: 0;
-}
-
-.desk-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.desk-context > span {
-  width: 8rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.desk-side {
-  position: sticky;
-  top: 5.5rem;
-  padding-top: 4.75rem;
-}
-
-.desk-side .card:first-child {
-  margin-top: 0;
-}
-
-.desk-side .habits {
-  margin-bottom: 1.25rem;
-}
-
 @media (min-width: 1024px) {
   main {
     padding: 6rem 2rem 3rem;
   }
 
   main.wide {
-    max-width: 72rem;
+    max-width: 74rem;
   }
 
   /* En pantalla ancha la píldora va arriba, centrada. */
@@ -2607,23 +2096,6 @@ a.desk-day.selected:hover {
   font-size: 1.1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.training-pips {
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 0.4rem;
-}
-
-.training-pips i {
-  width: 1.25rem;
-  height: 0.35rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-}
-
-.training-pips i.on {
-  background: var(--habit);
 }
 
 /* ---------- Compartir resumen ---------- */
@@ -3690,92 +3162,6 @@ a.desk-day.selected:hover {
   color: var(--on-accent);
 }
 
-/* Suplementos: tarjeta como las demás; el tilde va invertido para leerse en claro y oscuro. */
-.habit-suplementos {
-  --tint: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-1);
-}
-
-/* En Hoy, compacta: sin ícono, título chico y los suplementos en la misma tarjeta. */
-.day-slide .habit-suplementos {
-  padding: 0.625rem 0.75rem 0.75rem 1rem;
-  border-radius: var(--r-md);
-}
-
-.day-slide .habit-suplementos .meal-badge {
-  display: none;
-}
-
-.day-slide .habit-suplementos .habit-title {
-  flex-direction: row;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.day-slide .habit-suplementos .habit-name {
-  font-size: 1rem;
-}
-
-.day-slide .habit-suplementos .habit-sub {
-  font-size: 0.8125rem;
-}
-
-.day-slide .habit-suplementos .habit-head .link {
-  min-height: 2.25rem;
-  font-size: 0.875rem;
-}
-
-.day-slide .supplements {
-  margin-top: 0.375rem;
-}
-
-.day-slide .supplement {
-  min-height: 2.375rem;
-  font-size: 0.875rem;
-}
-
-.habit-suplementos .habit-head .meal-badge {
-  background: var(--sunk);
-}
-
-.supplement {
-  background: var(--sunk);
-}
-
-.supplement[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.supplement-check {
-  border-color: currentColor;
-}
-
-.supplement[aria-pressed='true'] .supplement-check {
-  border-color: transparent;
-  background: var(--on-accent);
-  color: var(--accent);
-}
-
-.habit-suplementos .inline-form input {
-  background: var(--sunk);
-}
-
-.habit-toggle {
-  border-color: currentColor;
-}
-
-.habit[aria-pressed='true'] .habit-toggle {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.habit-name {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 /* ---------- Detalle de una comida: tarjeta deslizable ---------- */
 
 /* Pantalla entera con la tarjeta en el medio: derecha, como el plan; arriba, parecido; abajo,
@@ -4062,13 +3448,13 @@ a.desk-day.selected:hover {
   text-transform: uppercase;
 }
 
-.meal-notes .plan-options {
+.meal-details .plan-options {
   padding: 0 1rem;
   border-radius: var(--r-md);
   background: var(--sunk);
 }
 
-.meal-notes .check {
+.meal-details .check {
   margin-top: 0.75rem;
 }
 
@@ -4118,12 +3504,12 @@ a.desk-day.selected:hover {
   color: var(--on-accent);
 }
 
-.meal-notes textarea {
+.meal-details textarea {
   margin-top: 0;
   background: var(--sunk);
 }
 
-.meal-notes textarea + textarea {
+.meal-details textarea + textarea {
   margin-top: 0.5rem;
 }
 
@@ -4669,3 +4055,186 @@ a.desk-day.selected:hover {
 .line-dessert.is-skipped {
   background: var(--skipped);
 }
+
+/* ---------- Hoy en la web: tres columnas ---------- */
+
+/* Izquierda, el día; centro, la comida elegida con su detalle; derecha, agua, entreno y suplementos. */
+.day-columns {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) 17rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1280px) {
+  .day-columns {
+    grid-template-columns: 16rem minmax(0, 1fr) 19rem;
+  }
+}
+
+.day-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.day-column > * {
+  margin: 0;
+}
+
+/* Los costados quedan a la vista mientras se baja por el detalle de la comida. */
+.day-column:first-child,
+.day-column:last-child {
+  position: sticky;
+  top: 5rem;
+}
+
+.day-columns .day-ring {
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+
+.day-columns .ring {
+  width: 6rem;
+  height: 6rem;
+}
+
+.day-columns .ring-legend {
+  justify-content: center;
+}
+
+/* La línea del día va de arriba hacia abajo, con el nombre y la hora a lo ancho. */
+.day-columns .day-line {
+  grid-auto-columns: auto;
+  grid-auto-flow: row;
+  row-gap: 0.25rem;
+  padding: 0.625rem;
+  overflow: visible;
+}
+
+.day-columns .day-line li + li::before {
+  top: -50%;
+  right: auto;
+  bottom: 50%;
+  left: calc(0.5rem + 1.25rem - 1px);
+  width: 2px;
+  height: auto;
+}
+
+.day-columns .line-node {
+  flex-direction: row;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.day-columns .line-node:hover {
+  background: var(--sunk);
+}
+
+.day-columns .line-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.day-columns .line-time {
+  font-size: 0.8125rem;
+}
+
+/* Con la columna angosta, la hora va debajo del nombre para que no se corte. */
+@media (max-width: 1279px) {
+  .day-columns .line-node {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0;
+    align-items: center;
+  }
+
+  .day-columns .line-dot {
+    grid-row: span 2;
+  }
+
+  .day-columns .line-name,
+  .day-columns .line-time {
+    align-self: end;
+    text-align: left;
+  }
+
+  .day-columns .line-time {
+    align-self: start;
+  }
+}
+
+.day-columns .now-card {
+  padding: 1.25rem 1.5rem 1.375rem;
+}
+
+.day-columns .now-name {
+  font-size: 2.5rem;
+}
+
+/* El detalle completo está debajo: el resumen no se corta. */
+.day-columns .now-summary {
+  display: block;
+}
+
+.meal-panel {
+  padding: 0.25rem 1.5rem 1.5rem;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* El agua como un vaso alto que se llena. */
+.day-columns .water-tile {
+  min-height: 16rem;
+  padding: 1.25rem;
+}
+
+.day-columns .water-content {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.day-columns .water-amount {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.day-columns .water-tile .tile-value {
+  font-size: 3rem;
+}
+
+.day-columns .water-buttons {
+  justify-content: flex-end;
+}
+
+.day-columns .water-buttons button {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.day-columns .habit-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.day-columns .habit-row .tile {
+  min-height: 5.5rem;
+  padding: 0.875rem 1rem;
+}
+
+.day-columns .habit-row .tile-title {
+  font-size: 1.25rem;
+}
+
