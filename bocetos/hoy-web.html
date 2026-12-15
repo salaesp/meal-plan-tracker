@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boceto: Hoy en la web igual al celu</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #dcdce2; font-family: -apple-system, system-ui, sans-serif; color: #1c1c1e; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro { margin: 0 0 20px; color: #444; font-size: 14px; max-width: 1100px; line-height: 1.45; }
+  .row { display: flex; gap: 24px; align-items: flex-start; }
+  figure { flex: 1; margin: 0; }
+  figcaption h2 { font-size: 17px; margin: 0 0 4px; }
+  figcaption p { font-size: 13px; color: #444; margin: 0 0 10px; min-height: 56px; line-height: 1.4; }
+  img { display: block; width: 100%; border-radius: 12px; border: 1px solid #bbb; background: #fff; }
+  ul { font-size: 13px; color: #333; line-height: 1.5; max-width: 1100px; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Hoy en la web: igual al celu</h1>
+<p class="intro">Semana y Plan ya se ven igual en la web y en el celu. Hoy es la única pantalla distinta. La propuesta es que la web use la misma pantalla del celu, centrada, con las pestañas arriba. Capturas reales de la app a 1280 px.</p>
+<div class="row">
+  <figure>
+    <figcaption>
+      <h2>Antes (web actual)</h2>
+      <p>Tira de la semana arriba, todas las comidas con sus cuatro botones y una columna con agua (franja de rayitas), entreno y suplementos.</p>
+    </figcaption>
+    <img src="hoy-web/antes.png" alt="Hoy en la web actual">
+  </figure>
+  <figure>
+    <figcaption>
+      <h2>Después (como el celu)</h2>
+      <p>Anillo del día, tarjeta de la comida que toca, línea del día, agua con la ola, entreno y suplementos. Los días se cambian con las flechas y «Agregar comida» / «Copiar otro día» quedan en el menú ···.</p>
+    </figcaption>
+    <img src="hoy-web/despues.png" alt="Hoy en la web con la pantalla del celu">
+  </figure>
+</div>
+<ul>
+  <li>Se borra la pantalla de escritorio aparte (DesktopDayScreen) y la franja de agua con rayitas, que es la que se veía mal.</li>
+  <li>Se pierde ver todas las comidas con botones a la vez: se marca la que toca o se toca un círculo de la línea del día, igual que en el celu.</li>
+  <li>Se pierde la tira de la semana arriba; para ir a otro día están las flechas o la pestaña Semana.</li>
+</ul>
+</body>
+</html>
