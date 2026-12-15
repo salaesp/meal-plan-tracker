@@ -206,6 +206,8 @@ describe('autorización', () => {
     expect(html).toContain('¿Conectar Claude?')
     expect(html).toContain('claude.ai')
     expect(page.headers.get('x-frame-options')).toBe('DENY')
+    // El navegador aplica form-action a la redirección posterior al POST: tiene que permitir volver a Claude.
+    expect(page.headers.get('content-security-policy')).toContain("form-action 'self' https://claude.ai;")
 
     const body = authorizeQuery(client_id, challenge)
     body.set('decision', 'allow')
