@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boceto: Hoy en la web aprovechando el ancho</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #dcdce2; font-family: -apple-system, system-ui, sans-serif; color: #1c1c1e; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro { margin: 0 0 20px; color: #444; font-size: 14px; max-width: 1100px; line-height: 1.45; }
+  .row { display: flex; gap: 24px; align-items: flex-start; }
+  figure { flex: 1; margin: 0; }
+  figcaption h2 { font-size: 17px; margin: 0 0 4px; }
+  figcaption p { font-size: 13px; color: #444; margin: 0 0 10px; min-height: 74px; line-height: 1.4; }
+  img { display: block; width: 100%; border-radius: 12px; border: 1px solid #bbb; background: #fff; }
+  ul { font-size: 13px; color: #333; line-height: 1.5; margin: 8px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Hoy en la web: las piezas del celu, aprovechando el ancho</h1>
+<p class="intro">Las mismas tarjetas del celu (anillo, comida que toca, línea del día, agua con ola, entreno y suplementos), repartidas en columnas. Capturas reales de la app a 1280 px, con el CSS de cada opción aplicado a mano.</p>
+<div class="row">
+  <figure>
+    <figcaption>
+      <h2>A · Dos columnas</h2>
+      <p>A la izquierda, el día como en el celu: anillo, comida que toca y línea del día. A la derecha, el agua como un vaso alto que se llena, y abajo entreno y suplementos.</p>
+    </figcaption>
+    <img src="hoy-web/dos-columnas.png" alt="Opción A: dos columnas">
+    <ul>
+      <li>La más parecida al celu; casi todo es CSS.</li>
+      <li>Qué comer, contexto y nota siguen abriéndose en la hoja, como hoy.</li>
+    </ul>
+  </figure>
+  <figure>
+    <figcaption>
+      <h2>B · Tres columnas</h2>
+      <p>Izquierda: anillo y la línea del día en vertical, con nombre y hora a lo ancho. Centro: la comida elegida y, debajo, qué comer, contexto y nota sin abrir nada. Derecha: agua, entreno y suplementos.</p>
+    </figcaption>
+    <img src="hoy-web/tres-columnas.png" alt="Opción B: tres columnas">
+    <ul>
+      <li>Usa todo el ancho y en la web no hace falta abrir la hoja de la comida.</li>
+      <li>Tocar una comida de la izquierda cambia el centro.</li>
+      <li>Más trabajo: la línea vertical y el detalle de la comida en la pantalla.</li>
+    </ul>
+  </figure>
+</div>
+</body>
+</html>
