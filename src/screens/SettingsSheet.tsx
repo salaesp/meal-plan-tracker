@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../auth/AuthGate'
 import { Avatar } from '../components/Avatar'
+import { ClaudeSettings } from '../components/ClaudeSettings'
 import { SettingsIcon, SettingsSection, useCloseOnBack, useSheetDismiss } from '../components/common'
 import { RemindersSettings } from '../components/RemindersSettings'
 import { Icon } from '../components/icons'
@@ -23,7 +24,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Ajustes de la cuenta: quién entró, objetivos, resumen para la nutricionista, backup, recordatorios y cerrar sesión. Se abre desde el avatar. */
+/** Ajustes de la cuenta: quién entró, objetivos, resumen para la nutricionista, backup, recordatorios, conector de Claude y cerrar sesión. Se abre desde el avatar. */
 export function SettingsSheet({ account, data, update, replace, today, onShare, onClose }: Props) {
   const [backupMessage, setBackupMessage] = useState('')
   const [accountError, setAccountError] = useState('')
@@ -118,6 +119,8 @@ export function SettingsSheet({ account, data, update, replace, today, onShare, 
         </SettingsSection>
 
         {user && <RemindersSettings />}
+
+        {user && !account.offline && <ClaudeSettings />}
 
         <SettingsSection title="Para tu nutricionista">
           <button type="button" className="settings-row" onClick={onShare}>

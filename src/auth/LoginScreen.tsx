@@ -3,11 +3,13 @@ import { MealBadge } from '../components/common'
 
 interface Props {
   unavailable: boolean
+  /** Viene de "Conectar con Claude": entrar retoma la conexión. */
+  connecting?: boolean
   onSignIn: () => Promise<string | null>
   onGuest?: () => void
 }
 
-export function LoginScreen({ unavailable, onSignIn, onGuest }: Props) {
+export function LoginScreen({ unavailable, connecting, onSignIn, onGuest }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(() =>
     new URLSearchParams(window.location.search).has('ingreso') ? 'No se completó el ingreso. Probá de nuevo.' : '',
@@ -37,7 +39,11 @@ export function LoginScreen({ unavailable, onSignIn, onGuest }: Props) {
         ))}
       </div>
       <h1>Mi plan de comidas</h1>
-      <p>Seguí el plan de tu nutricionista, comida a comida, sin contar calorías.</p>
+      <p>
+        {connecting
+          ? 'Entrá con tu cuenta para conectar Claude con tu registro.'
+          : 'Seguí el plan de tu nutricionista, comida a comida, sin contar calorías.'}
+      </p>
 
       {unavailable && (
         <p className="notice error" role="alert">

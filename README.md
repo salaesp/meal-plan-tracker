@@ -86,9 +86,33 @@ recarga (una vez por versión; los datos no se tocan). La versión se ve al pie 
 
 ## Seguridad
 
-- Todo `/api/*` exige sesión salvo `/api/auth/*` (`worker/index.ts`).
+- Todo `/api/*` exige sesión salvo `/api/auth/*`, el MCP (`/api/mcp`, con su propio token) y
+  `/api/oauth/*` (registro y canje de tokens del conector) (`worker/index.ts`).
 - Los intentos de ingreso tienen límite guardado en D1.
 - Secretos solo en `.dev.vars` y en Cloudflare, nunca en el repositorio.
+
+## Conector MCP (Claude)
+
+Claude puede leer y cargar el registro (comidas, agua, suplementos y entrenamiento) como conector
+remoto, entrando con la misma cuenta de Google de la app.
+
+- **Conectar:** en Claude, Ajustes → Conectores → Agregar conector personalizado, con la URL
+  `https://meal-plan-tracker.salaesp.workers.dev/api/mcp` (también se copia desde Ajustes → Claude
+  en la app). Claude abre la app para entrar con Google y pide confirmar la conexión.
+- **Cómo funciona:** OAuth 2.1 mínimo encima del login de la app, como en gastos-app: registro
+  dinámico de clientes, PKCE S256 obligatorio, pantalla de confirmación (solo acepta el POST desde
+  la misma app) y tokens opacos guardados con hash (acceso y renovación, que rotan juntos). Como
+  mucho 20 conexiones por cuenta (`worker/oauth.ts`, `migrations/0004_mcp_oauth.sql`).
+- **Herramientas** (`worker/mcp.ts`): `get_day`, `list_days`, `get_summary`, `get_plan`,
+  `set_meal_status`, `add_meal`, `remove_added_meal`, `add_water`, `set_water`,
+  `set_supplement_taken`, `add_supplement`, `remove_supplement` y `set_trained`. Usan las mismas
+  funciones de `src/domain/tracking.ts` que la app, así lo que carga Claude se fusiona con los
+  dispositivos por campo. No se cargan días futuros. La zona horaria de "hoy" es
+  `MCP_TIME_ZONE` (por defecto `America/Argentina/Buenos_Aires`).
+- **Desconectar:** Ajustes → Claude lista las conexiones; borrar una corta su acceso y su
+  renovación al instante.
+- Requiere haber abierto la app con sesión al menos una vez (para que haya datos guardados) y la
+  migración `0004` aplicada (`pnpm run deploy:ci` la aplica).
 
 ## Primer uso
 
@@ -114,3 +138,4 @@ sobre 10.000 gratis por día.
 - `src/sw.ts` — service worker: offline y notificaciones.
 - `src/screens/` — Hoy, detalle, Semana, Plan y revisión.
 - `worker/parse-plan.ts` — extracción con Workers AI.
+- `worker/mcp.ts`, `worker/oauth.ts` — conector MCP para Claude y su OAuth.

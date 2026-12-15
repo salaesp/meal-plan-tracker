@@ -2,7 +2,7 @@ import { createAuthClient } from 'better-auth/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { draftKeyFor } from '../store/draft'
 import { LoginScreen } from './LoginScreen'
-import { readCachedUser, resolveAuth, USER_KEY, type User } from './state'
+import { connectTarget, readCachedUser, resolveAuth, USER_KEY, type User } from './state'
 
 const authClient = createAuthClient()
 
@@ -30,6 +30,13 @@ export function AuthGate({ children }: { children: (account: Account) => ReactNo
     cached,
   )
 
+  // Conectar Claude: al volver de Google (o si ya había sesión) se retoma la autorización.
+  const connect = connectTarget(window.location.search)
+  const resumeConnect = Boolean(connect && state.status === 'signed-in' && !state.offline && user)
+  useEffect(() => {
+    if (resumeConnect && connect) window.location.replace(connect)
+  }, [resumeConnect, connect])
+
   const confirmed = state.status === 'signed-in' && !state.offline && user ? JSON.stringify(state.user) : null
   const rejected = state.status === 'signed-out' && !state.unavailable
   useEffect(() => {
@@ -45,8 +52,8 @@ export function AuthGate({ children }: { children: (account: Account) => ReactNo
   const signIn = async () => {
     const { error } = await authClient.signIn.social({
       provider: 'google',
-      callbackURL: '/',
-      errorCallbackURL: '/?ingreso=error',
+      callbackURL: connect ?? '/',
+      errorCallbackURL: connect ? `/?ingreso=error&conectar=${encodeURIComponent(connect)}` : '/?ingreso=error',
     })
     if (!error) return null
     // 404: el servidor no tiene credenciales de Google.
@@ -69,7 +76,7 @@ export function AuthGate({ children }: { children: (account: Account) => ReactNo
   if (guest) {
     return children({ user: null, offline: false, signOut })
   }
-  if (state.status === 'loading') {
+  if (state.status === 'loading' || resumeConnect) {
     return (
       <p className="splash" role="status">
         Cargando…
@@ -80,6 +87,7 @@ export function AuthGate({ children }: { children: (account: Account) => ReactNo
     return (
       <LoginScreen
         unavailable={state.unavailable}
+        connecting={Boolean(connect)}
         onSignIn={signIn}
         // Solo en `pnpm dev`: el build de producción elimina este acceso.
         onGuest={import.meta.env.DEV ? () => setGuest(true) : undefined}
