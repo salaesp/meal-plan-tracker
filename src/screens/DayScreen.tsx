@@ -203,13 +203,15 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     if (desktop && openMealId) setPicked(openMealId)
   }, [desktop, openMealId])
   const firstOpen = line.find((entry) => !isLogged(log, entry.meal))?.meal ?? null
-  const hero = line.find((entry) => entry.meal.id === picked)?.meal ?? (isToday ? focus : firstOpen)
+  // Si ya no queda nada por delante pero alguna pasada quedó sin marcar, la tarjeta muestra esa:
+  // el día está completo solo cuando no falta ninguna.
+  const hero = line.find((entry) => entry.meal.id === picked)?.meal ?? (isToday ? (focus ?? firstOpen) : firstOpen)
   const heroKicker = (meal: Meal) => {
     const status = log.items[meal.id]?.status
     if (isToday && meal.id === focus?.id && !status) return nowKicker(meal, mains, hour)
     const timed = mains.find((entry) => entry.meal.id === meal.id)
     const when = timed ? formatTime(timed.hour) : 'Colación'
-    if (!status) return when
+    if (!status) return pending.some((entry) => entry.id === meal.id) ? `Te quedó · ${when}` : when
     const missingDessert = meal.dessert && !log.items[dessertKey(meal.id)]?.status
     return `${when} · ${statusInfo(status).label}${missingDessert ? ' · Falta el postre' : ''}`
   }
