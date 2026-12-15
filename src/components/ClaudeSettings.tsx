@@ -9,6 +9,19 @@ interface Connection {
   lastUsedAt: number | null
 }
 
+/** Nombre con el que aparece el conector en Claude. */
+export const CONNECTOR_NAME = 'meal-tracker'
+
+/**
+ * Link de instalación de claude.ai (el mismo que usa Gastienzos): abre "Agregar conector personalizado"
+ * con nombre y dirección ya cargados. Solo completa el formulario: la persona revisa y toca Agregar.
+ */
+export const claudeInstallLink = (url: string) =>
+  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(CONNECTOR_NAME)}&connectorUrl=${encodeURIComponent(url)}`
+
+/** Comando para Claude Code; con --scope user queda en todos los proyectos. */
+export const claudeCodeCommand = (url: string) => `claude mcp add --transport http --scope user ${CONNECTOR_NAME} ${url}`
+
 const day = (ms: number) => new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
 
 /** Conector MCP: la dirección para agregarlo en Claude y las conexiones activas, con su botón para cortarlas. */
@@ -31,12 +44,12 @@ export function ClaudeSettings() {
     void load()
   }, [])
 
-  const copy = async () => {
+  const copy = async (text: string, done: string) => {
     try {
-      await navigator.clipboard.writeText(url)
-      setMessage('Dirección copiada.')
+      await navigator.clipboard.writeText(text)
+      setMessage(done)
     } catch {
-      setMessage(url)
+      setMessage(text)
     }
   }
 
@@ -58,9 +71,27 @@ export function ClaudeSettings() {
   return (
     <SettingsSection
       title="Claude"
-      footer="En Claude: Ajustes → Conectores → Agregar conector personalizado, con esta dirección. Entrás con tu cuenta de Google y Claude puede ver y cargar tu registro."
+      footer="Al conectar, Claude abre esta app para que entres con tu cuenta de Google; no hace falta ninguna clave. A mano es lo mismo: en Claude, Ajustes → Conectores → Agregar conector personalizado, con la dirección. En el plan gratis entra un solo conector personalizado."
     >
-      <button type="button" className="settings-row" onClick={copy}>
+      <a className="settings-row" href={claudeInstallLink(url)} target="_blank" rel="noopener noreferrer">
+        <SettingsIcon name="plus" />
+        <span className="settings-text">
+          Agregar a Claude
+          <small>Abre claude.ai con el conector cargado: tocá Agregar y después Conectar.</small>
+        </span>
+      </a>
+      <button
+        type="button"
+        className="settings-row"
+        onClick={() => void copy(claudeCodeCommand(url), 'Comando copiado. Pegalo en la terminal y después, en Claude Code, /mcp → meal-tracker → Authenticate.')}
+      >
+        <SettingsIcon name="note" />
+        <span className="settings-text">
+          Copiar comando para Claude Code
+          <small>Lo agrega en la terminal; después /mcp → Authenticate.</small>
+        </span>
+      </button>
+      <button type="button" className="settings-row" onClick={() => void copy(url, 'Dirección copiada.')}>
         <SettingsIcon name="share" />
         <span className="settings-text">
           Copiar dirección del conector
