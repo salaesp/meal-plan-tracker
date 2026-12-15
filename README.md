@@ -96,9 +96,12 @@ recarga (una vez por versión; los datos no se tocan). La versión se ve al pie 
 Claude puede leer y cargar el registro (comidas, agua, suplementos y entrenamiento) como conector
 remoto, entrando con la misma cuenta de Google de la app.
 
-- **Conectar:** en Claude, Ajustes → Conectores → Agregar conector personalizado, con la URL
-  `https://meal-plan-tracker.salaesp.workers.dev/api/mcp` (también se copia desde Ajustes → Claude
-  en la app). Claude abre la app para entrar con Google y pide confirmar la conexión.
+- **Conectar:** en la app, Ajustes → Claude → **Agregar a Claude** abre claude.ai con el conector
+  ya cargado (nombre `meal-tracker` y la dirección), igual que en Gastienzos: se toca Agregar y
+  después Conectar. Ahí mismo está el comando para Claude Code y la dirección para copiar. A mano:
+  en Claude, Ajustes → Conectores → Agregar conector personalizado, con
+  `https://meal-plan-tracker.salaesp.workers.dev/api/mcp`. Claude abre la app para entrar con
+  Google y pide confirmar la conexión.
 - **Cómo funciona:** OAuth 2.1 mínimo encima del login de la app, como en gastos-app: registro
   dinámico de clientes, PKCE S256 obligatorio, pantalla de confirmación (solo acepta el POST desde
   la misma app) y tokens opacos guardados con hash (acceso y renovación, que rotan juntos). Como
@@ -112,7 +115,8 @@ remoto, entrando con la misma cuenta de Google de la app.
 - **Desconectar:** Ajustes → Claude lista las conexiones; borrar una corta su acceso y su
   renovación al instante.
 - Requiere haber abierto la app con sesión al menos una vez (para que haya datos guardados) y la
-  migración `0004` aplicada (`pnpm run deploy:ci` la aplica).
+  migración `0004` aplicada. Ojo: el deploy automático de Workers Builds no aplica migraciones;
+  hay que correr `pnpm db:remote` aparte (o usar `pnpm run deploy:ci` como comando de deploy).
 
 ## Primer uso
 

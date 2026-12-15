@@ -458,3 +458,16 @@ describe('escritura concurrente', () => {
     await expect(callTool(always, 'u', water, { date: DATE, ml: 250 }, DATE)).rejects.toBeInstanceOf(ToolError)
   })
 })
+
+describe('agregar a Claude desde la app', () => {
+  it('arma el link de claude.ai y el comando de Claude Code con la dirección del conector', async () => {
+    const { claudeInstallLink, claudeCodeCommand } = await import('../src/components/ClaudeSettings')
+    const url = 'https://meal-plan-tracker.salaesp.workers.dev/api/mcp'
+    const link = new URL(claudeInstallLink(url))
+    expect(link.origin + link.pathname).toBe('https://claude.ai/customize/connectors')
+    expect(link.searchParams.get('modal')).toBe('add-custom-connector')
+    expect(link.searchParams.get('connectorName')).toBe('meal-tracker')
+    expect(link.searchParams.get('connectorUrl')).toBe(url)
+    expect(claudeCodeCommand(url)).toBe(`claude mcp add --transport http --scope user meal-tracker ${url}`)
+  })
+})

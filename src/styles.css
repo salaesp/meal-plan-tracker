@@ -1838,12 +1838,18 @@ fieldset textarea {
 }
 
 button.settings-row,
-label.settings-row {
+label.settings-row,
+a.settings-row {
   cursor: pointer;
 }
 
+a.settings-row {
+  text-decoration: none;
+}
+
 button.settings-row:active,
-label.settings-row:active {
+label.settings-row:active,
+a.settings-row:active {
   background: var(--sunk);
 }
 
