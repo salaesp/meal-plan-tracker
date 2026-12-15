@@ -9,7 +9,6 @@ import { initialData, parseData } from '../src/store/storage'
 import { authOptions, type D1 } from '../worker/auth'
 import worker, { type Env } from '../worker/index'
 import { callTool, TOOLS, ToolError } from '../worker/mcp'
-import { connectTarget } from '../src/auth/state'
 
 const ORIGIN = 'http://localhost:5173'
 const DATE = '2026-03-02'
@@ -161,6 +160,14 @@ describe('discovery del OAuth', () => {
     const invented = await call('/api/mcp', { method: 'POST', headers: { authorization: 'Bearer mpa_inventado' }, body: '{}' })
     expect(invented.status).toBe(401)
   })
+
+  it('HEAD y GET sin token también dan 401 (Gemini CLI busca así la metadata)', async () => {
+    for (const method of ['HEAD', 'GET']) {
+      const response = await call('/api/mcp', { method })
+      expect(response.status).toBe(401)
+      expect(response.headers.get('www-authenticate')).toContain('resource_metadata=')
+    }
+  })
 })
 
 describe('registro de clientes', () => {
@@ -183,17 +190,56 @@ describe('registro de clientes', () => {
 })
 
 describe('autorización', () => {
-  it('sin sesión manda a entrar y vuelve al mismo pedido', async () => {
-    const { client_id } = await register()
-    const { challenge } = await pkce()
-    const response = await call(`/api/oauth/authorize?${authorizeQuery(client_id, challenge)}`)
+  /** Redirección a Google con la cookie de estado de Better Auth; devuelve a dónde vuelve después. */
+  async function expectGoogle(response: Response, clientId: string) {
     expect(response.status).toBe(302)
     const location = new URL(response.headers.get('location')!)
-    expect(location.pathname).toBe('/')
-    const back = location.searchParams.get('conectar')!
-    expect(back.startsWith('/api/oauth/authorize?')).toBe(true)
-    expect(connectTarget(location.search)).toBe(back)
-    expect(connectTarget('?conectar=https://otro.example')).toBeNull()
+    expect(location.origin).toBe('https://accounts.google.com')
+    expect(location.searchParams.get('prompt')).toBe('select_account')
+    expect(location.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/callback/google`)
+    expect(response.headers.getSetCookie().some((cookie) => cookie.startsWith('better-auth.state='))).toBe(true)
+    // Better Auth guarda a dónde volver junto al estado; se busca por el client_id del pedido.
+    const { results } = (await env.DB!.prepare('select value from verification').all()) as { results: { value: string }[] }
+    const saved = results.map((row) => row.value).filter((value) => value.includes(clientId))
+    return JSON.parse(saved.at(-1)!) as { callbackURL: string; errorURL: string }
+  }
+
+  it('sin sesión manda a elegir la cuenta en Google y vuelve al mismo pedido', async () => {
+    const { client_id } = await register()
+    const { challenge } = await pkce()
+    const query = authorizeQuery(client_id, challenge)
+    const back = await expectGoogle(await call(`/api/oauth/authorize?${query}`), client_id)
+    expect(back.callbackURL).toBe(`/api/oauth/authorize?${query}`)
+    expect(back.errorURL).toBe(`/api/oauth/authorize?${query}&ingreso=error`)
+  })
+
+  it('con una sesión vieja de la app también pasa por Google', async () => {
+    const { user, headers } = await login('vieja@example.com')
+    const { createdAt } = (await env.DB!.prepare('select createdAt from session where userId = ?').bind(user.id).first()) as {
+      createdAt: string | number
+    }
+    const dayBefore = new Date(new Date(createdAt).getTime() - 24 * 60 * 60 * 1000)
+    await env.DB!.prepare('update session set createdAt = ? where userId = ?')
+      .bind(typeof createdAt === 'number' ? dayBefore.getTime() : dayBefore.toISOString(), user.id)
+      .run()
+    // Sigue siendo una sesión válida para la app…
+    expect((await call('/api/mcp/connections', { headers })).status).toBe(200)
+    // …pero para conectar se vuelve a elegir la cuenta en Google.
+    const { client_id } = await register()
+    const { challenge } = await pkce()
+    await expectGoogle(await call(`/api/oauth/authorize?${authorizeQuery(client_id, challenge)}`, { headers }), client_id)
+  })
+
+  it('si Google no completa el ingreso, ofrece reintentar o cancelar sin bucle', async () => {
+    const { client_id } = await register()
+    const { challenge } = await pkce()
+    const query = authorizeQuery(client_id, challenge, 'abc')
+    const response = await call(`/api/oauth/authorize?${query}&ingreso=error&error=access_denied`)
+    expect(response.status).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('No se completó el ingreso con Google')
+    expect(html).toContain(`href="/api/oauth/authorize?${query.toString().replace(/&/g, '&amp;')}"`)
+    expect(html).toContain('https://claude.ai/api/mcp/auth_callback?error=access_denied&amp;state=abc')
   })
 
   it('con sesión pide confirmación y no acepta el POST de otro sitio', async () => {
