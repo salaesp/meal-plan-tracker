@@ -15,7 +15,9 @@ import {
 import { QuickMenu } from '../components/QuickMenu'
 import { Icon } from '../components/icons'
 import { addDays, formatDay, longWeekday, monthName, parseISODate } from '../domain/dates'
+import { missingParts, setParts } from '../domain/compensate'
 import { mealSummary, sectionHint } from '../domain/parsing'
+import { eatenText, mealParts } from '../domain/parts'
 import {
   focusMeal,
   formatTime,
@@ -45,6 +47,7 @@ import {
   removeMeal,
   removeSupplement,
   restoreDay,
+  setItem,
   STATUSES,
   statusInfo,
   supplementsFor,
@@ -56,8 +59,10 @@ import { trainingGoal, weekTraining } from '../domain/summary'
 import type { AppData, DayLog, Meal, Plan, Status } from '../domain/types'
 import type { Update } from '../store/useAppData'
 import { AddedMealSheet } from './AddedMealSheet'
+import { CompensateCard, IdeasSheet } from './Compensate'
 import { MealDetails } from './MealDetails'
 import { MealSheet } from './MealSheet'
+import { PartsEditor } from './PartsEditor'
 
 interface Props {
   data: AppData
@@ -132,6 +137,10 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   /** Hoja de comida agregada: `new` para una nueva, o el id de la que se edita. */
   const [adding, setAdding] = useState<string | null>(null)
   const [editingSupplements, setEditingSupplements] = useState(false)
+  /** Comida que se está desglosando en la tarjeta ("¿Qué comiste?"). */
+  const [splitting, setSplitting] = useState<string | null>(null)
+  /** Comida cuya hoja de ideas para compensar está abierta. */
+  const [ideasFor, setIdeasFor] = useState<string | null>(null)
   const goTo = (direction: DayDirection) => {
     const target = addDays(date, direction === 'next' ? 1 : -1)
     announceDayChange(target, direction)
@@ -140,7 +149,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const swipe = useSwipe<HTMLDivElement>({
     left: date < today ? () => goTo('next') : undefined,
     right: () => goTo('previous'),
-    enabled: (desktop || !openMealId) && !copying && !quick && !menu && !adding && !editingSupplements,
+    enabled: (desktop || !openMealId) && !copying && !quick && !menu && !adding && !editingSupplements && !splitting && !ideasFor,
   })
   const enter = useDayEnter(date)
 
@@ -168,6 +177,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const mark = (key: string, status: Status) => {
     if (showHint) dismissHint()
     const before = log.items[key]?.status
+    const partsBefore = log.items[key]?.parts
     const after = before === status ? undefined : status
     update((current) => applyStatus(current, date, key, after))
     const mealId = key.replace(/:dessert$/, '')
@@ -176,7 +186,7 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     if (!after) {
       notify({
         text: `Desmarcaste ${name}`,
-        action: { label: 'Deshacer', run: () => update((current) => applyStatus(current, date, key, before)) },
+        action: { label: 'Deshacer', run: () => update((current) => setItem(applyStatus(current, date, key, before), date, key, { parts: partsBefore })) },
       })
     } else if (key === mealId && after === 'failed') {
       const next = nextMeal(plan, log, mealId, times)
@@ -197,7 +207,10 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
   const line = dayLine(plan, times)
   /** Comida tocada en la línea del día: pasa a la tarjeta grande hasta marcarla. */
   const [picked, setPicked] = useState<string | null>(null)
-  useEffect(() => setPicked(null), [date])
+  useEffect(() => {
+    setPicked(null)
+    setSplitting(null)
+  }, [date])
   // En la web, la ruta de una comida (aviso, enlace) la muestra en el centro en vez de abrir la hoja.
   useEffect(() => {
     if (desktop && openMealId) setPicked(openMealId)
@@ -213,7 +226,15 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     const when = timed ? formatTime(timed.hour) : 'Colación'
     if (!status) return pending.some((entry) => entry.id === meal.id) ? `Te quedó · ${when}` : when
     const missingDessert = meal.dessert && !log.items[dessertKey(meal.id)]?.status
-    return `${when} · ${statusInfo(status).label}${missingDessert ? ' · Falta el postre' : ''}`
+    const missing = missingParts(plan, log).filter((entry) => entry.meal.id === meal.id)
+    const made = missing.length > 0 && missing.every((entry) => entry.makeup?.done && entry.makeup.covers === 'all')
+    return `${when} · ${statusInfo(status).label}${made ? ' · Compensado' : ''}${missingDessert ? ' · Falta el postre' : ''}`
+  }
+  /** "Comiste: bebida, medialuna, fruta", si la comida está desglosada. */
+  const eaten = (meal: Meal) => {
+    const parts = log.items[meal.id]?.parts
+    const text = parts && eatenText(meal, parts)
+    return text ? `Comiste: ${text}` : undefined
   }
   /** Cierra el menú y, cuando el historial volvió a su lugar, navega (si no, el `back` del menú deshace la navegación). */
   const closeMenuThen = (go: () => void) => {
@@ -221,10 +242,43 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
     setMenu(null)
   }
 
+  /** Después de marcar: si todavía falta el postre (o la comida), la tarjeta queda en esta comida. */
+  const advance = (meal: Meal, key: string) => {
+    const other = key === meal.id ? (meal.dessert ? dessertKey(meal.id) : null) : meal.id
+    setPicked(other && !log.items[other]?.status ? meal.id : null)
+  }
+
   const ring = <DayRing log={log} keys={dayChecklist(data, date).map((item) => item.key)} />
   const nowCard = (
     <>
-      {hero && (
+      {isToday && !splitting && (
+        <CompensateCard data={data} date={date} update={update} onIdeas={setIdeasFor} />
+      )}
+      {hero && splitting === hero.id && (
+        <PartsEditor
+          key={`parts-${hero.id}`}
+          meal={hero}
+          parts={log.items[hero.id]?.parts}
+          onSave={(parts) => {
+            if (showHint) dismissHint()
+            vibrate()
+            update((current) => setParts(current, date, hero.id, parts))
+            setSplitting(null)
+            advance(hero, hero.id)
+          }}
+          onCancel={() => setSplitting(null)}
+          onClear={
+            log.items[hero.id]?.status
+              ? () => {
+                  mark(hero.id, log.items[hero.id]!.status!)
+                  setSplitting(null)
+                  setPicked(hero.id)
+                }
+              : undefined
+          }
+        />
+      )}
+      {hero && splitting !== hero.id && (
         <NowCard
           key={hero.id}
           meal={hero}
@@ -232,12 +286,18 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
           status={log.items[hero.id]?.status}
           dessert={hero.dessert ? (log.items[dessertKey(hero.id)]?.status ?? null) : undefined}
           onOpen={desktop ? undefined : () => open(hero.id)}
+          eaten={eaten(hero)}
+          onSplit={
+            mealParts(hero).length
+              ? () => {
+                  setPicked(hero.id)
+                  setSplitting(hero.id)
+                }
+              : undefined
+          }
           onMark={(key, status) => {
             mark(key, status)
-            // Si todavía falta el postre (o la comida), la tarjeta queda en esta comida.
-            const other = key === hero.id ? (hero.dessert ? dessertKey(hero.id) : null) : hero.id
-            if (!other || log.items[other]?.status) setPicked(null)
-            else setPicked(hero.id)
+            advance(hero, key)
           }}
         />
       )}
@@ -263,7 +323,10 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
               status={log.items[meal.id]?.status}
               dessert={meal.dessert ? (log.items[dessertKey(meal.id)]?.status ?? null) : undefined}
               selected={meal.id === hero?.id}
-              onPick={() => setPicked(meal.id)}
+              onPick={() => {
+                setSplitting(null)
+                setPicked(meal.id)
+              }}
               onLong={(anchor) => setQuick({ meal, anchor })}
             />
           </li>
@@ -443,6 +506,9 @@ export function DayScreen({ data, update, date, today, openMealId, notify }: Pro
         </DayMenu>
       )}
       {copying && <CopyDaySheet data={data} date={date} onPick={copyFrom} onClose={() => setCopying(false)} />}
+      {ideasFor && (
+        <IdeasSheet data={data} date={date} mealId={ideasFor} update={update} onClose={() => setIdeasFor(null)} />
+      )}
       {editingSupplements && (
         <SupplementsSheet data={data} date={date} update={update} onClose={() => setEditingSupplements(false)} />
       )}
@@ -502,6 +568,10 @@ function NowCard(props: {
   /** Abre la hoja de detalle; en la web no hace falta porque el detalle está a la vista. */
   onOpen?: () => void
   onMark: (key: string, status: Status) => void
+  /** Lo que se comió, cuando la comida está desglosada: reemplaza al resumen del plan. */
+  eaten?: string
+  /** "Parecido" abre el desglose por partes en vez de marcar directo. */
+  onSplit?: () => void
 }) {
   const { meal } = props
   const [flash, setFlash] = useState<Status | null>(null)
@@ -537,7 +607,7 @@ function NowCard(props: {
       }, FLASH_MS),
     }
   }
-  const summary = mealSummary(meal)
+  const summary = props.eaten ?? mealSummary(meal)
   return (
     <section
       className={`now-card${flash || props.status ? ` is-${flash ?? props.status}` : ''}`}
@@ -574,7 +644,7 @@ function NowCard(props: {
               className={`now-choice choice-${entry.value}`}
               aria-label={entry.value === 'done' ? undefined : entry.label}
               aria-pressed={props.status === entry.value}
-              onClick={() => choose(entry.value)}
+              onClick={() => (entry.value === 'partial' && props.onSplit ? props.onSplit() : choose(entry.value))}
             >
               <Icon name={entry.value} size={entry.value === 'done' ? 22 : 24} />
               {entry.value === 'done' && <span>{entry.label}</span>}

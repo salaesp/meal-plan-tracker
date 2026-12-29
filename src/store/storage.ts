@@ -3,7 +3,7 @@ import { isISODate } from '../domain/dates'
 import { isRecord, parsePlan } from '../domain/parsing'
 import { parseTime } from '../domain/schedule'
 import { pruneDeletedPlans, STATUSES } from '../domain/tracking'
-import type { Activation, AppData, DayLog, ItemLog, Plan, Settings, Status, Supplement } from '../domain/types'
+import type { Activation, AppData, DayLog, ItemLog, PartLog, Plan, Settings, Status, Supplement } from '../domain/types'
 
 export const STORAGE_KEY = 'meal-plan:data'
 /** Cada cuenta guarda lo suyo; sin cuenta (solo desarrollo) se usa la clave base. */
@@ -80,6 +80,31 @@ function parseSupplement(value: unknown): Supplement[] {
 
 const isStatus = (value: unknown): value is Status => STATUSES.some((entry) => entry.value === value)
 
+function parseParts(value: unknown): Record<string, PartLog> | undefined {
+  if (!isRecord(value)) return undefined
+  const parts: Record<string, PartLog> = {}
+  for (const [key, entry] of Object.entries(value)) {
+    if (!isRecord(entry) || (entry.state !== 'same' && entry.state !== 'similar' && entry.state !== 'none')) continue
+    const makeup = entry.makeup
+    parts[key] = {
+      state: entry.state,
+      ...(typeof entry.text === 'string' && entry.text ? { text: entry.text } : {}),
+      ...(isRecord(makeup) && typeof makeup.id === 'string' && typeof makeup.text === 'string' && typeof makeup.mealId === 'string'
+        ? {
+            makeup: {
+              id: makeup.id,
+              text: makeup.text,
+              mealId: makeup.mealId,
+              covers: makeup.covers === 'all' ? ('all' as const) : ('part' as const),
+              ...(makeup.done === true ? { done: true } : {}),
+            },
+          }
+        : {}),
+    }
+  }
+  return Object.keys(parts).length ? parts : undefined
+}
+
 function parseDay(date: string, value: unknown): DayLog | null {
   if (!isISODate(date) || !isRecord(value) || typeof value.planId !== 'string') return null
   const items: Record<string, ItemLog> = {}
@@ -95,6 +120,7 @@ function parseDay(date: string, value: unknown): DayLog | null {
       note: typeof entry.note === 'string' ? entry.note : undefined,
       context: Object.keys(context).length ? context : undefined,
       combined: entry.combined === true ? true : undefined,
+      parts: parseParts(entry.parts),
     }
   }
   const extras = (Array.isArray(value.extras) ? value.extras : []).flatMap((extra) =>

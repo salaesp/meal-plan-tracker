@@ -12,6 +12,7 @@
  * respeta lo que se cargó desde acá.
  */
 import { addDays, isISODate } from '../src/domain/dates'
+import { partsText } from '../src/domain/parts'
 import { localNow } from '../src/domain/reminders'
 import {
   addedKey,
@@ -218,6 +219,8 @@ export function dayView(data: AppData, day: string) {
           : plan.meals.find((meal) => meal.id === item.mealId)?.kind === 'snack'
             ? 'colación'
             : 'comida'
+      const meal = extra || item.isDessert ? undefined : plan.meals.find((candidate) => candidate.id === item.mealId)
+      const detail = meal ? partsText(meal, entry.parts) : ''
       const at = extra ? extra.time : item.isDessert ? undefined : mealTimes[item.mealId]
       return {
         key: item.key,
@@ -226,6 +229,7 @@ export function dayView(data: AppData, day: string) {
         ...(at ? { time: at } : {}),
         status: entry.status ?? null,
         ...(entry.status ? { statusLabel: statusInfo(entry.status).label } : {}),
+        ...(detail ? { detail } : {}),
         ...(entry.note ? { note: entry.note } : {}),
         ...(entry.context && Object.keys(entry.context).length ? { context: entry.context } : {}),
         ...(entry.combined ? { combined: true } : {}),

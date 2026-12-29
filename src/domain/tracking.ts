@@ -1,5 +1,6 @@
 import { addDays, formatDay } from './dates'
 import { stampChanges } from './dayFields'
+import { partsText } from './parts'
 import type { AddedMeal, AppData, DayLog, ItemLog, Meal, Plan, Status, Supplement } from './types'
 
 export interface StatusInfo {
@@ -99,12 +100,18 @@ export function setItem(data: AppData, date: string, key: string, patch: ItemLog
 
 const snackIds = (plan: Plan) => plan.meals.filter((meal) => meal.kind === 'snack').map((meal) => meal.id)
 
-/** Fija (o borra con `undefined`) el estado. Las colaciones combinadas se marcan juntas. */
+/**
+ * Fija (o borra con `undefined`) el estado. Las colaciones combinadas se marcan juntas.
+ * Un estado distinto del que había descarta el desglose por partes: ya no dice lo mismo.
+ */
 export function applyStatus(data: AppData, date: string, key: string, status: Status | undefined): AppData {
   const items = dayLog(data, date).items
   const mirrored = items[key]?.combined ? snackIds(planForDate(data, date)).filter((id) => items[id]?.combined) : [key]
   const keys = mirrored.includes(key) ? mirrored : [key]
-  return keys.reduce((next, id) => setItem(next, date, id, { status }), data)
+  return keys.reduce(
+    (next, id) => setItem(next, date, id, items[id]?.parts && items[id]?.status !== status ? { status, parts: undefined } : { status }),
+    data,
+  )
 }
 
 /** Tocar de nuevo el estado marcado lo borra. */
@@ -196,6 +203,10 @@ export function copyableDays(data: AppData, date: string, limit = 14): string[] 
     .slice(0, limit)
 }
 
+/** Lo que se compensó es de ese día: al copiarlo no viaja. */
+const withoutMakeups = (parts: NonNullable<ItemLog['parts']>) =>
+  Object.fromEntries(Object.entries(parts).map(([key, { makeup: _drop, ...part }]) => [key, part]))
+
 /**
  * Copia comidas (también las agregadas), agua, extras, entrenamiento y suplementos de `from` a `to`,
  * pisando lo que haya. Respeta el plan y los suplementos vigentes de `to`.
@@ -205,7 +216,11 @@ export function copyDay(data: AppData, from: string, to: string): AppData {
   if (!source || from === to) return data
   const added = addedMeals(source)
   const keys = new Set([...checklist(planForDate(data, to)).map((item) => item.key), ...added.map((meal) => addedKey(meal.id))])
-  const items = Object.fromEntries(Object.entries(source.items).filter(([key]) => keys.has(key)))
+  const items = Object.fromEntries(
+    Object.entries(source.items)
+      .filter(([key]) => keys.has(key))
+      .map(([key, item]) => [key, item.parts ? { ...item, parts: withoutMakeups(item.parts) } : item]),
+  )
   const stamp = Date.now().toString(36)
   const extras = source.extras.map((extra, index) => ({ id: `${stamp}-${index}`, text: extra.text }))
   const active = new Set(supplementsFor(data, to).map((entry) => entry.id))
@@ -546,7 +561,9 @@ export function weekSummary(data: AppData, dates: string[], today: string): stri
       const notable = (entry?.status && entry.status !== 'done') || note || context.length
       if (!notable) continue
       const state = entry?.status ? statusInfo(entry.status).label.toLowerCase() : 'sin registrar'
-      const extra = [note, context.length ? `[${context.join(', ').toLowerCase()}]` : ''].filter(Boolean).join(' ')
+      const meal = item.isDessert ? undefined : plan.meals.find((candidate) => candidate.id === item.mealId)
+      const detail = meal ? partsText(meal, entry?.parts) : ''
+      const extra = [detail, note && detail ? `· ${note}` : note, context.length ? `[${context.join(', ').toLowerCase()}]` : ''].filter(Boolean).join(' ')
       parts.push(`  ${itemTitle(plan, item)}: ${state}${extra ? ` — ${extra}` : ''}`)
     }
     for (const meal of addedMeals(log)) {

@@ -35,8 +35,32 @@ export interface Plan {
   notes: Section[]
 }
 
+/** Cómo fue una parte de la comida: igual al plan, parecida (otro alimento del mismo grupo) o no la comí. */
+export type PartState = 'same' | 'similar' | 'none'
+
+/** Lo elegido para compensar una parte que faltó. */
+export interface Makeup {
+  id: string
+  text: string
+  /** Comida o colación en la que se compensa. */
+  mealId: string
+  /** Si alcanza para toda la porción o solo una parte. */
+  covers: 'all' | 'part'
+  /** Ya lo comí. */
+  done?: boolean
+}
+
+export interface PartLog {
+  state: PartState
+  /** Qué comí en su lugar, cuando fue parecido. */
+  text?: string
+  makeup?: Makeup
+}
+
 export interface ItemLog {
   status?: Status
+  /** Desglose por parte (clave: sección del plan). De acá sale `status` cuando está. */
+  parts?: Record<string, PartLog>
   note?: string
   /** Chips opcionales: hambre, dónde, cómo me sentí. */
   context?: Record<string, string>

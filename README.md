@@ -50,6 +50,17 @@ La app queda en `https://meal-plan-tracker.salaesp.workers.dev`.
    - **Desde la compu:** `pnpm run deploy` (con `run`: `pnpm deploy` es otro comando).
 5. Abrir la URL en Chrome de Android → menú → **Instalar app**.
 
+## Comidas incompletas y compensación
+
+"Parecido" en una comida principal abre el desglose por partes (las secciones del plan): igual,
+parecido (con qué se comió, opcional) o no. De ahí sale el estado de la comida (`src/domain/parts.ts`).
+Lo que no se comió aparece en Hoy para compensar, con opciones del propio plan: una colación libre o
+sumarlo a una comida que falta (`src/domain/compensate.ts`). La bebida y los condimentos no se
+compensan. Compensar no cambia el estado ni el cumplimiento.
+
+`src/domain/equivalences.ts` tiene las equivalencias aproximadas con las que se decide si una opción
+cubre todo o una parte. Son internas y no reemplazan a la nutricionista.
+
 ## Recordatorios
 
 Notificaciones Web Push, opcionales y por dispositivo (Ajustes → Recordatorios). Solo avisan lo que
