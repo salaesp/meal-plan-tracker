@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { planFromExtraction } from '../src/domain/parsing'
 import { MAX_TEXT_CHARS, normalizePlanText, stripContactLines } from '../src/domain/planText'
-import { handleParsePlan, type Ai } from '../worker/parse-plan'
+import { CLAUDE_MODEL, handleParsePlan, type Ai } from '../worker/parse-plan'
 
 const document = 'Desayuno: elegir una opción. '.repeat(10)
 const section = { title: 'Base', rule: 'Elegí 1', options: ['pan'] }
@@ -29,7 +29,7 @@ function request(fields: Record<string, string | File>, headers: Record<string, 
   return new Request('https://app.test/api/parse-plan', { method: 'POST', body: form, headers })
 }
 
-const post = (ai: Ai | undefined, req: Request) => handleParsePlan(req, ai)
+const post = (ai: Ai | undefined, req: Request) => handleParsePlan(req, { AI: ai })
 
 describe('POST /api/parse-plan', () => {
   it('arma el plan desde texto', async () => {
@@ -161,5 +161,63 @@ describe('POST /api/parse-plan', () => {
     const ai = fakeAi({ run: vi.fn(async () => ({ response: 'no es json' })) })
     expect((await post(ai, request({ text: document }))).status).toBe(502)
     expect((await post(undefined, request({ text: document }))).status).toBe(500)
+  })
+})
+
+describe('con ANTHROPIC_API_KEY', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function stubClaude(reply: (body: Record<string, any>) => { status?: number; body: object }) {
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const result = reply(JSON.parse(String(init?.body)))
+      return Response.json(result.body, { status: result.status ?? 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  const message = (body: Record<string, any>, stop_reason = 'end_turn') => ({
+    body: {
+      type: 'message',
+      role: 'assistant',
+      stop_reason,
+      content: [
+        { type: 'thinking', thinking: '', signature: 'x' },
+        {
+          type: 'text',
+          text: JSON.stringify(answerFor({ response_format: { json_schema: { schema: body.output_config.format.schema } } })),
+        },
+      ],
+    },
+  })
+  const postClaude = (ai?: Ai) => handleParsePlan(request({ text: document }), { AI: ai, ANTHROPIC_API_KEY: 'prueba' })
+
+  it('usa Claude y no Workers AI', async () => {
+    const ai = fakeAi()
+    const fetchMock = stubClaude((body) => message(body))
+    const response = await postClaude(ai)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { plan: { meals: { name: string }[] } }
+    expect(body.plan.meals.map((meal) => meal.name)).toEqual(['Desayuno', 'Colación'])
+    expect(ai.run).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)).model).toBe(CLAUDE_MODEL)
+  })
+
+  it.each([
+    ['sin crédito', 400, 'invalid_request_error', 'Your credit balance is too low', 402],
+    ['clave inválida', 401, 'authentication_error', 'invalid x-api-key', 500],
+  ])('avisa: %s', async (_name, status, type, text, expected) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubClaude(() => ({ status, body: { type: 'error', error: { type, message: text } } }))
+    expect((await postClaude()).status).toBe(expected)
+  })
+
+  it('descarta una respuesta cortada', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubClaude((body) => message(body, 'max_tokens'))
+    expect((await postClaude()).status).toBe(502)
   })
 })

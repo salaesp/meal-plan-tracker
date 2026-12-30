@@ -78,8 +78,8 @@ export function ImportForm({ importer, onExpired }: { importer: PlanImport; onEx
         Analizar con IA
       </button>
       <p className="hint">
-        El PDF se lee en tu dispositivo y solo el texto se envía a Cloudflare Workers AI. Antes de usarlo vas a
-        revisarlo.
+        El PDF se lee en tu dispositivo y solo el texto se envía a la IA (Claude, de Anthropic, o Cloudflare
+        Workers AI). Antes de usarlo vas a revisarlo.
       </p>
       {importer.error && (
         <p className="notice error" role="alert">

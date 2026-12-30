@@ -10,18 +10,17 @@ import { ConfigError, createAuth, jsonError, type AuthEnv } from './auth'
 import { handleGetData, handlePutData } from './data'
 import { handleMcp, type McpEnv } from './mcp'
 import { handleAuthorize, handleConnections, handleRegister, handleToken, handleWellKnown, MCP_PATH } from './oauth'
-import { handleParsePlan, type Ai } from './parse-plan'
+import { handleParsePlan, type ParseEnv } from './parse-plan'
 import { handleMark, handlePushKey, handleSubscribe, handleTest, handleUnsubscribe, runReminders, type PushEnv } from './push'
 
-export interface Env extends AuthEnv, PushEnv, McpEnv {
-  AI?: Ai
+export interface Env extends AuthEnv, PushEnv, McpEnv, ParseEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> }
 }
 
 type Route = (request: Request, env: Env, userId: string) => Promise<Response>
 
 const routes: Record<string, Partial<Record<string, Route>>> = {
-  '/api/parse-plan': { POST: (request, env) => handleParsePlan(request, env.AI) },
+  '/api/parse-plan': { POST: (request, env) => handleParsePlan(request, env) },
   '/api/data': {
     GET: (_request, env, userId) => handleGetData(env.DB, userId),
     PUT: (request, env, userId) => handlePutData(request, env.DB, userId),

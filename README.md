@@ -3,7 +3,7 @@
 PWA para marcar cada día si respetaste el plan nutricional. Ingreso con Google. El registro
 (planes y días) se guarda en el dispositivo (`localStorage`) y, con sesión iniciada, también en D1
 (`/api/data`, un JSON por usuario), que es la fuente de verdad; `localStorage` es una caché por cuenta. Al abrir se fusiona por
-día, gana la modificación más reciente. La IA (Cloudflare Workers AI) se usa solo para leer un plan
+día, gana la modificación más reciente. La IA (Claude o, sin clave, Cloudflare Workers AI) se usa solo para leer un plan
 nuevo.
 
 > **No abrir al público todavía.** Faltan política de privacidad,
@@ -20,8 +20,8 @@ pnpm dev                         # front en :5173 (redirige /api a :8788)
 pnpm check                       # tipos, tests y build
 ```
 
-- `pnpm dev:api` arma el build y aplica las migraciones locales. Usa Workers AI remoto: requiere
-  `wrangler login` y consume cuota al analizar un plan.
+- `pnpm dev:api` arma el build y aplica las migraciones locales. Sin `ANTHROPIC_API_KEY` usa
+  Workers AI remoto: requiere `wrangler login` y consume cuota al analizar un plan.
 - Sin credenciales de Google, `pnpm dev` ofrece "Entrar sin cuenta (solo desarrollo)". Ese acceso
   no existe en el build de producción y no da acceso a la API.
 
@@ -44,6 +44,7 @@ La app queda en `https://meal-plan-tracker.salaesp.workers.dev`.
 3. Cargar los secretos, uno por comando:
    `pnpm exec wrangler secret put BETTER_AUTH_SECRET` (aleatorio: `openssl rand -base64 32`),
    `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. `BETTER_AUTH_URL` ya está en `wrangler.jsonc`.
+   Opcional: `ANTHROPIC_API_KEY`, para importar planes con Claude.
 4. Publicar:
    - **Desde GitHub (Workers Builds):** rama `main`, build command `pnpm build`, deploy command
      `pnpm run deploy:ci` (aplica migraciones y publica).
@@ -147,7 +148,10 @@ activarse y rige desde ese día; los días anteriores conservan su plan. El PDF 
 dispositivo con pdf.js y solo el texto llega a la IA, sin las líneas de contacto. PDFs escaneados y
 colores del documento no se interpretan.
 
-Modelo: `gpt-oss-120b`. Medido con un plan de 5 páginas: unos 35 segundos y 600 neurons por carga,
+Con el secreto `ANTHROPIC_API_KEY` se usa Claude (`claude-opus-5-6`) y se descuenta del crédito de esa
+cuenta; conviene ponerle un límite de gasto en la consola. Sin la clave se usa Workers AI.
+
+Workers AI: `gpt-oss-120b`. Medido con un plan de 5 páginas: unos 35 segundos y 600 neurons por carga,
 sobre 10.000 gratis por día.
 
 ## Estructura
@@ -158,5 +162,5 @@ sobre 10.000 gratis por día.
 - `worker/`, `migrations/` — autenticación, API, recordatorios y base D1.
 - `src/sw.ts` — service worker: offline y notificaciones.
 - `src/screens/` — Hoy, detalle, Semana, Plan y revisión.
-- `worker/parse-plan.ts` — extracción con Workers AI.
+- `worker/parse-plan.ts` — extracción con Claude o Workers AI.
 - `worker/mcp.ts`, `worker/oauth.ts` — conector MCP para Claude y su OAuth.

@@ -71,7 +71,7 @@ describe('protección de /api', () => {
     const { headers } = await login('una@example.com')
     // Sin binding de IA la ruta responde su propio error: pasó el control de sesión.
     const response = await callApi('/api/parse-plan', headers)
-    expect(await response.json()).toEqual({ error: 'Falta el binding de Workers AI.' })
+    expect(await response.json()).toEqual({ error: 'Falta configurar la IA.' })
   })
 
   it('con sesión distingue ruta y método inexistentes', async () => {

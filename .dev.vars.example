@@ -9,3 +9,5 @@ GOOGLE_CLIENT_SECRET=
 # Recordatorios (opcional): pnpm push:keys
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
+# Importar planes con Claude (opcional; sin clave usa Workers AI). Se crea en platform.claude.com
+ANTHROPIC_API_KEY=
