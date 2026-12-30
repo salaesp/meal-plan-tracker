@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { planFromExtraction } from '../src/domain/parsing'
 import { MAX_TEXT_CHARS, normalizePlanText, stripContactLines } from '../src/domain/planText'
-import { CLAUDE_MODEL, handleParsePlan, type Ai } from '../worker/parse-plan'
+import { DEFAULT_CLAUDE_MODEL, handleParsePlan, type Ai } from '../worker/parse-plan'
 
 const document = 'Desayuno: elegir una opción. '.repeat(10)
 const section = { title: 'Base', rule: 'Elegí 1', options: ['pan'] }
@@ -192,7 +192,48 @@ describe('con ANTHROPIC_API_KEY', () => {
       ],
     },
   })
-  const postClaude = (ai?: Ai) => handleParsePlan(request({ text: document }), { AI: ai, ANTHROPIC_API_KEY: 'prueba' })
+  const postClaude = (ai?: Ai, vars: { CLAUDE_MODEL?: string; CLAUDE_EFFORT?: string } = {}) =>
+    handleParsePlan(request({ text: document }), { AI: ai, ANTHROPIC_API_KEY: 'prueba', ...vars })
+
+  /** Responde la lista de modelos y anota modelo y esfuerzo de cada pedido. */
+  function stubModels(ids: string[] | null, rejects: string[] = []) {
+    const used: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: unknown, init?: RequestInit) => {
+      if (String(url).includes('/v1/models')) {
+        if (!ids) return Response.json({ type: 'error', error: { type: 'permission_error', message: 'no' } }, { status: 403 })
+        return Response.json({ data: ids.map((id) => ({ id, type: 'model' })), has_more: false })
+      }
+      const body = JSON.parse(String(init?.body))
+      used.push(`${body.model} ${body.output_config.effort}`)
+      if (rejects.includes(body.model)) {
+        return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'no' } }, { status: 400 })
+      }
+      return Response.json(message(body).body)
+    }))
+    return used
+  }
+  const NEWER = 'claude-sonnet-9'
+  const LIST = ['claude-opus-9', NEWER, DEFAULT_CLAUDE_MODEL]
+
+  it('"sonnet" usa el Sonnet más nuevo, con el esfuerzo pedido', async () => {
+    const used = stubModels(LIST)
+    expect((await postClaude(undefined, { CLAUDE_MODEL: 'sonnet', CLAUDE_EFFORT: 'high' })).status).toBe(200)
+    expect(used).toEqual(Array(3).fill(`${NEWER} high`))
+  })
+
+  it('si el más nuevo rechaza el pedido repite con el probado', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const used = stubModels(LIST, [NEWER])
+    expect((await postClaude(undefined, { CLAUDE_MODEL: 'sonnet' })).status).toBe(200)
+    expect(used.filter((entry) => entry === `${DEFAULT_CLAUDE_MODEL} medium`)).toHaveLength(3)
+  })
+
+  it('sin lista de modelos o con un esfuerzo inválido usa los valores por defecto', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const used = stubModels(null)
+    expect((await postClaude(undefined, { CLAUDE_MODEL: 'sonnet', CLAUDE_EFFORT: 'medio' })).status).toBe(200)
+    expect(used).toEqual(Array(3).fill(`${DEFAULT_CLAUDE_MODEL} medium`))
+  })
 
   it('usa Claude y no Workers AI', async () => {
     const ai = fakeAi()
@@ -203,7 +244,7 @@ describe('con ANTHROPIC_API_KEY', () => {
     expect(body.plan.meals.map((meal) => meal.name)).toEqual(['Desayuno', 'Colación'])
     expect(ai.run).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(3)
-    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)).model).toBe(CLAUDE_MODEL)
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)).model).toBe(DEFAULT_CLAUDE_MODEL)
   })
 
   it.each([

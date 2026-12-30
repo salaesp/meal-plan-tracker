@@ -7,7 +7,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { isRecord, planFromExtraction, type Extraction } from '../src/domain/parsing'
 import { MAX_TEXT_CHARS, MIN_TEXT_CHARS, normalizePlanText, stripContactLines } from '../src/domain/planText'
 
-export const CLAUDE_MODEL = 'claude-sonnet-5-6'
+/** Modelo probado: se usa sin `CLAUDE_MODEL` y como respaldo si el más nuevo no acepta el pedido. */
+export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-6'
 export const MODEL = '@cf/openai/gpt-oss-120b'
 
 export interface Ai {
@@ -17,6 +18,10 @@ export interface Ai {
 export interface ParseEnv {
   AI?: Ai
   ANTHROPIC_API_KEY?: string
+  /** Familia ("sonnet": siempre el más nuevo) o id exacto ("claude-sonnet-5-6"). */
+  CLAUDE_MODEL?: string
+  /** low, medium, high, xhigh o max. */
+  CLAUDE_EFFORT?: string
 }
 
 const text = { type: 'string' }
@@ -123,15 +128,51 @@ type Task = (typeof TASKS)[keyof Extraction]
 
 const userMessage = (document: string, task: Task) => `${task.prompt}\n\n<documento>\n${document}\n</documento>`
 
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+type Effort = (typeof EFFORTS)[number]
+
+const parseEffort = (value = ''): Effort => EFFORTS.find((effort) => effort === value.trim().toLowerCase()) ?? 'medium'
+
+/** La API solo acepta ids exactos: una familia se traduce a su modelo más nuevo (la lista viene ordenada así). */
+async function resolveModel(client: Anthropic, value = ''): Promise<string> {
+  const model = value.trim().toLowerCase()
+  if (!model) return DEFAULT_CLAUDE_MODEL
+  if (model.startsWith('claude-')) return model
+  try {
+    for await (const { id } of client.models.list()) if (id.startsWith(`claude-${model}-`)) return id
+  } catch (error) {
+    console.warn('parse-plan: no se pudo listar modelos', error instanceof Anthropic.APIError ? error.status : '')
+  }
+  return DEFAULT_CLAUDE_MODEL
+}
+
+interface ClaudeOptions {
+  client: Anthropic
+  model: string
+  effort: Effort
+}
+
+/** Un modelo recién salido puede no aceptar los mismos parámetros: se repite con el probado. */
+async function runClaude(options: ClaudeOptions, document: string, task: Task): Promise<unknown> {
+  try {
+    return await askClaude(options, document, task)
+  } catch (error) {
+    const rejected = error instanceof Anthropic.BadRequestError || error instanceof Anthropic.NotFoundError
+    if (!rejected || options.model === DEFAULT_CLAUDE_MODEL || isBillingError(error)) throw error
+    console.warn('parse-plan: modelo rechazado', options.model)
+    return askClaude({ ...options, model: DEFAULT_CLAUDE_MODEL }, document, task)
+  }
+}
+
 /** El SDK ya reintenta los errores de red, de límite y del servidor. */
-async function runClaude(client: Anthropic, document: string, task: Task): Promise<unknown> {
+async function askClaude({ client, model, effort }: ClaudeOptions, document: string, task: Task): Promise<unknown> {
   const response = await client.beta.messages.create({
-    model: CLAUDE_MODEL,
+    model,
     // Incluye el razonamiento del modelo además de la respuesta.
     max_tokens: 16_000,
     system: SYSTEM,
     messages: [{ role: 'user', content: userMessage(document, task) }],
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: task.schema } },
+    output_config: { effort, format: { type: 'json_schema', schema: task.schema } },
     // Si el modelo rechaza el pedido, la API lo repite con otro.
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
@@ -140,9 +181,14 @@ async function runClaude(client: Anthropic, document: string, task: Task): Promi
   return JSON.parse(response.content.map((block) => (block.type === 'text' ? block.text : '')).join(''))
 }
 
+type ClaudeError = InstanceType<typeof Anthropic.APIError>
+
+const isBillingError = (error: ClaudeError) =>
+  error.type === 'billing_error' || /credit balance/i.test(error.message)
+
 /** Mensaje para la persona cuando falla la API de Claude. */
-function claudeError(error: InstanceType<typeof Anthropic.APIError>): HttpError {
-  if (error.type === 'billing_error' || /credit balance/i.test(error.message)) {
+function claudeError(error: ClaudeError): HttpError {
+  if (isBillingError(error)) {
     return new HttpError(402, 'Se terminó el crédito de Claude. Cargá más en platform.claude.com.')
   }
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -206,7 +252,12 @@ export async function handleParsePlan(request: Request, env: ParseEnv): Promise<
     }
     if (document.length > MAX_TEXT_CHARS) throw new HttpError(413, TOO_LONG)
 
-    const runTask = (task: Task) => (client ? runClaude(client, document, task) : runWorkersAi(ai!, document, task))
+    const claude = client && {
+      client,
+      model: await resolveModel(client, env.CLAUDE_MODEL),
+      effort: parseEffort(env.CLAUDE_EFFORT),
+    }
+    const runTask = (task: Task) => (claude ? runClaude(claude, document, task) : runWorkersAi(ai!, document, task))
     const [mealGroups, snacks, general] = await Promise.all([
       runTask(TASKS.mealGroups),
       runTask(TASKS.snacks),

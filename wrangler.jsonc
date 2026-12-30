@@ -18,7 +18,11 @@
   },
   "vars": {
     // Pública. En local la pisa .dev.vars.
-    "BETTER_AUTH_URL": "https://meal-plan-tracker.salaesp.workers.dev"
+    "BETTER_AUTH_URL": "https://meal-plan-tracker.salaesp.workers.dev",
+    // Importar planes con Claude. Modelo: "sonnet" (siempre el más nuevo) o un id exacto.
+    "CLAUDE_MODEL": "sonnet",
+    // low, medium, high, xhigh o max.
+    "CLAUDE_EFFORT": "medium"
   },
   "ai": { "binding": "AI" },
   "d1_databases": [
