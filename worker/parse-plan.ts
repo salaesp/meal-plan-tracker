@@ -7,7 +7,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { isRecord, planFromExtraction, type Extraction } from '../src/domain/parsing'
 import { MAX_TEXT_CHARS, MIN_TEXT_CHARS, normalizePlanText, stripContactLines } from '../src/domain/planText'
 
-export const CLAUDE_MODEL = 'claude-opus-5-6'
+export const CLAUDE_MODEL = 'claude-sonnet-5-6'
 export const MODEL = '@cf/openai/gpt-oss-120b'
 
 export interface Ai {

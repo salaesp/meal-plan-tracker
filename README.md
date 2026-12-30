@@ -148,7 +148,7 @@ activarse y rige desde ese día; los días anteriores conservan su plan. El PDF 
 dispositivo con pdf.js y solo el texto llega a la IA, sin las líneas de contacto. PDFs escaneados y
 colores del documento no se interpretan.
 
-Con el secreto `ANTHROPIC_API_KEY` se usa Claude (`claude-opus-5-6`) y se descuenta del crédito de esa
+Con el secreto `ANTHROPIC_API_KEY` se usa Claude (`claude-sonnet-5-6`) y se descuenta del crédito de esa
 cuenta; conviene ponerle un límite de gasto en la consola. Sin la clave se usa Workers AI.
 
 Workers AI: `gpt-oss-120b`. Medido con un plan de 5 páginas: unos 35 segundos y 600 neurons por carga,
