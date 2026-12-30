@@ -8,7 +8,7 @@ const MAX_MEALS = 12
 const MAX_SNACKS = 6
 const MAX_SECTIONS = 20
 const MAX_OPTIONS = 60
-const MAX_TEXT = 600
+const MAX_TEXT = 1500
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
