@@ -40,6 +40,10 @@ const TASKS: Record<keyof Extraction, { prompt: string; maxTokens: number; schem
       'En "names" van solo nombres de comidas que figuren como título; nunca nombres genéricos como "Comida" o "Todas las comidas". ' +
       'En "sections" va todo lo que se come en la comida, incluido lo que se agrega siempre. ' +
       'Las alternativas de un mismo componente (ej. distintas bases de desayuno: pan, cereal o pancake) van juntas en una sola sección, cada una como una opción. ' +
+      'Los componentes distintos van en secciones separadas: nunca mezcles la infusión o bebida con la base (hidratos) ni con la proteína. ' +
+      'Si cada alternativa viene escrita como una suma (ej. "Infusión + 1 rodaja de pan + proteína a elección"), separá los sumandos: ' +
+      'sección "Infusión" con las bebidas y lácteos que detalle el documento, sección "Base" con los hidratos (pan, cereal, fruta, pancake) y sección "Proteína" con sus opciones. ' +
+      'En las opciones de "Base" no repitas "Infusión +" ni "+ proteína a elección"; si una preparación ya incluye su proteína (ej. pancake con huevo), dejala completa en "Base". ' +
       'En "dessert" va solo el postre, y solo en las comidas para las que el documento lo indica (no copies el postre de otra comida). ' +
       'Incluí todas las alternativas de postre, también las que lo reemplazan ("o bien…", "o acompañar con…"). ' +
       'Lista vacía si esa comida no lleva postre.',

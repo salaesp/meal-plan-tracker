@@ -78,6 +78,36 @@ describe('POST /api/parse-plan', () => {
     expect(plan.meals[0]?.sections).toEqual([{ title: 'Opciones', rule: 'Elegí 1', options: ['Fruta', 'Huevo', 'Barra'] }])
   })
 
+  describe('infusión mezclada con la base', () => {
+    const sectionsOf = (sections: object[]) =>
+      planFromExtraction({ mealGroups: { groups: [{ names: ['Desayuno'], sections, dessert: [] }] } }, 'x', '2026-01-01')
+        .meals[0]!.sections
+    const mixed = {
+      title: 'Infusión + base',
+      rule: 'Elegí 1',
+      options: ['Infusión + 1 tostada + Proteína Elección', 'Infusión + + 20 g de avena + proteína a elección', 'Infusión + pancake + 1 huevo'],
+    }
+    const base = { title: 'Base', rule: 'Elegí 1', options: ['1 tostada', '20 g de avena', 'pancake + 1 huevo'] }
+    const protein = { title: 'Proteína', rule: 'Elegí 1', options: ['Huevo'] }
+    const drink = { title: 'Infusión', rule: '', options: ['Té', 'Café'] }
+
+    it('la separa y conserva la sección de infusión del plan', () => {
+      expect(sectionsOf([drink, mixed, protein])).toEqual([drink, base, protein])
+    })
+
+    it('agrega la infusión si solo figuraba dentro de las opciones', () => {
+      expect(sectionsOf([mixed, protein])).toEqual([{ title: 'Infusión', rule: '', options: ['Infusión'] }, base, protein])
+    })
+
+    it('no toca un plan ya separado', () => {
+      expect(sectionsOf([drink, base, protein])).toEqual([drink, base, protein])
+    })
+
+    it('conserva la mención a la proteína si no tiene sección propia', () => {
+      expect(sectionsOf([drink, mixed])[1]!.options[0]).toBe('1 tostada + Proteína Elección')
+    })
+  })
+
   it('el filtro de contacto no toca alimentos ni cantidades', () => {
     const plan = 'Desayuno\n2 rodajas de pan (50 gr)\nTelitas de arroz: 2 unidades\nCelery: libre'
     expect(stripContactLines(plan)).toBe(plan)

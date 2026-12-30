@@ -103,12 +103,44 @@ function mergeSingleOptions(sections: Section[]): Section[] {
   return [{ title: 'Opciones', rule: 'Elegí 1', options: sections.flatMap((section) => section.options) }]
 }
 
+const DRINK_PREFIX = /^(?:infusi[oó]n|bebida)\s*(?:\+\s*)+/i
+const PROTEIN_SUFFIX = /\s*\+\s*prote[ií]nas?(?:\s+(?:a\s+)?elecci[oó]n)?\s*\.?$/i
+
+/**
+ * Muchos planes escriben cada desayuno como una suma ("Infusión + pan + Proteína a elección") y el
+ * modelo a veces la copia entera. Deja la infusión en su propia sección y saca la mención a la
+ * proteína si ya tiene la suya.
+ */
+function splitDrink(sections: Section[]): Section[] {
+  const hasProtein = sections.some((section) => /^prote/.test(slugify(section.title)))
+  let found = false
+  const rest = sections.map((section) => {
+    const mixed = DRINK_PREFIX.test(section.title) || section.options.some((option) => DRINK_PREFIX.test(option))
+    if (!mixed) return section
+    found = true
+    const clean = (option: string) => {
+      const food = option.replace(DRINK_PREFIX, '')
+      return hasProtein ? food.replace(PROTEIN_SUFFIX, '') : food
+    }
+    const title = section.title.replace(DRINK_PREFIX, '')
+    return {
+      ...section,
+      title: /^(infusion|bebida)/.test(slugify(title)) ? 'Base' : title.charAt(0).toLocaleUpperCase('es') + title.slice(1),
+      ...(section.hint ? { hint: section.hint.replace(DRINK_PREFIX, '') } : {}),
+      options: section.options.map(clean).filter(Boolean),
+    }
+  })
+  if (!found) return sections
+  const hasDrink = rest.some((section, index) => section === sections[index] && /^(infusion|bebida)/.test(slugify(section.title)))
+  return hasDrink ? rest : [{ title: 'Infusión', rule: '', options: ['Infusión'] }, ...rest]
+}
+
 export function planFromExtraction(extraction: Extraction, id: string, createdAt: string): Plan {
   const mains: Omit<Meal, 'id'>[] = []
   const groups = isRecord(extraction.mealGroups) ? asArray(extraction.mealGroups.groups) : []
   for (const group of groups) {
     if (!isRecord(group)) continue
-    const sections = parseSections(group.sections)
+    const sections = splitDrink(parseSections(group.sections))
     const dessert = parseSections(group.dessert)
     for (const name of asArray(group.names).map(asText).filter(Boolean)) {
       mains.push({ name, kind: 'meal', sections, dessert: dessert.length ? dessert : null })
