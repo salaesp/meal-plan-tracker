@@ -42,8 +42,8 @@ export default defineConfig({
     react(),
     versionFile,
     VitePWA({
-      // La app decide cuándo aplicar una versión nueva para no recargar en pleno uso (src/update.ts).
-      registerType: 'prompt',
+      // El registro y la recarga los maneja src/update.ts, para no recargar en pleno uso.
+      injectRegister: false,
       // Service worker propio (src/sw.ts) para mostrar los recordatorios.
       strategies: 'injectManifest',
       srcDir: 'src',

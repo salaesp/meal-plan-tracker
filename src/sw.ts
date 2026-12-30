@@ -8,11 +8,10 @@ import { NavigationRoute, registerRoute } from 'workbox-routing'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<string | { url: string; revision: string | null }> }
 
-// `registerType: 'prompt'`: la versión nueva espera a que la app elija un momento que no
-// interrumpa (src/update.ts) y le pida tomar el control.
-self.addEventListener('message', (event) => {
-  if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting()
-})
+// La versión nueva se activa sola apenas se instala; la página elige cuándo recargar
+// (src/update.ts). Esperar a que la página lo pida no es confiable: iOS la congela al salir, y si
+// el pedido coincide con otro de la app el service worker puede quedar en espera para siempre.
+self.addEventListener('install', () => void self.skipWaiting())
 clientsClaim()
 
 precacheAndRoute(self.__WB_MANIFEST)

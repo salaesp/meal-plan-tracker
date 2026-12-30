@@ -91,9 +91,10 @@ sin las reglas de cuándo corresponde; si el servicio de push lo rechaza, muestr
 Cada build publica `/version.json` (commit + fecha) y lleva esa misma versión adentro. La app
 instalada busca un service worker nuevo al abrir, al volver a primer plano y cada hora, y lo
 aplica sola recargando solo cuando no interrumpe: en segundo plano o al volver a la app antes de
-tocar nada. Si el servidor tiene otra versión y el service worker no la trajo, borra la caché y
-recarga (una vez por versión; los datos no se tocan). La versión se ve al pie de Ajustes
-(`src/update.ts`).
+tocar nada. El service worker nuevo se activa solo al instalarse, así que si iOS congela o cierra
+la app, al reabrirla ya carga la versión nueva. Si el servidor tiene otra versión y el service
+worker no la trajo, recarga y, si no alcanza, borra la caché y recarga (una vez cada paso por
+versión; los datos no se tocan). La versión se ve al pie de Ajustes (`src/update.ts`).
 
 ## Seguridad
 
